@@ -66,7 +66,7 @@ export function puntos(poseIn) {
   const hx = frente ? 9 + q.hx : 0;
   const sx = frente ? 15 + q.sx : 0;
   // en vista frontal el lado 1 queda a la izquierda de la pantalla
-  const perp = q.t + 90;
+  const perp = q.t - 90;
   const cad1 = mas(cadera, perp, hx);
   const cad2 = mas(cadera, perp, -hx);
   const hom1 = mas(hombro, perp, sx);

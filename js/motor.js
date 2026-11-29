@@ -1,6 +1,7 @@
 // Motor de sesiones: elige ejercicios, series, repeticiones y descansos
 // según modalidad, objetivo, nivel, tiempo, material y la opción sin saltos.
 import { EJERCICIOS, POR_ID } from './ejercicios.js';
+import { tieneDemo } from './demos.js';
 
 export const MODALIDADES = {
   pilates: { nombre: 'Pilates', sereno: false },
@@ -65,8 +66,13 @@ export function materialOk(ej, material) {
   return ej.material.every((m) => material.includes(m));
 }
 
+// Un ejercicio sin demostración autorizada queda pendiente de publicación.
+export function publicado(ej) {
+  return tieneDemo(ej.id);
+}
+
 export function compatible(ej, prefs) {
-  return materialOk(ej, prefs.material) && !(prefs.sinSaltos && ej.saltos);
+  return publicado(ej) && materialOk(ej, prefs.material) && !(prefs.sinSaltos && ej.saltos);
 }
 
 function candidatos(patron, prefs, modalidad, usados) {
