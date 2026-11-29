@@ -2,6 +2,7 @@
 // según modalidad, objetivo, nivel, tiempo, material y la opción sin saltos.
 import { EJERCICIOS, POR_ID } from './ejercicios.js';
 import { tieneDemo } from './demos.js';
+import { OBJETOS } from './malabares.js';
 
 export const MODALIDADES = {
   pilates: { nombre: 'Pilates', sereno: false },
@@ -11,6 +12,7 @@ export const MODALIDADES = {
   gimnasia: { nombre: 'Gimnasia general', sereno: false },
   stretching: { nombre: 'Stretching', sereno: true },
   acrobacia: { nombre: 'Gimnasia deportiva', sereno: false },
+  malabares: { nombre: 'Malabares', sereno: false, habilidad: true },
 };
 
 export const OBJETIVOS = {
@@ -159,6 +161,12 @@ export function duracionSesion(s) {
 export function avisos(prefs) {
   const a = [];
   const m = prefs.modalidad;
+  if (m === 'malabares') {
+    const o = OBJETOS[prefs.objeto] || OBJETOS.pelotas;
+    a.push({ texto: `Necesitas: ${o.material}` });
+    if (prefs.minutos <= 5) a.push({ texto: 'En 5 minutos da tiempo a practicar un truco; para aprender uno nuevo funcionan mejor 10 o 20 minutos.' });
+    return a;
+  }
   const sereno = m === 'yoga' || m === 'stretching';
   if (sereno && (prefs.objetivo === 'masa' || prefs.objetivo === 'fuerza'))
     a.push({ texto: `El ${MODALIDADES[m].nombre.toLowerCase()} por sí solo no da estímulo suficiente para ${prefs.objetivo === 'masa' ? 'ganar músculo' : 'ganar fuerza'}; puedes añadir un bloque de fuerza.`, ofrece: 'fuerza' });
@@ -242,6 +250,7 @@ function rng(semilla) {
 
 // Construye la sesión completa.
 export function crearSesion(prefsIn, historial = [], semilla = Date.now()) {
+  if (prefsIn.modalidad === 'malabares') return crearSesionMalabares(prefsIn, historial);
   const prefs = { ...prefsIn, azar: rng(semilla) };
   const m = prefs.modalidad;
   const T = prefs.minutos * 60;
@@ -424,6 +433,9 @@ export function alternativas(item, prefs, sesion) {
   const enSesion = new Set(sesion ? sesion.bloques.flatMap((b) => b.items.map((i) => i.id)) : []);
   // Cada modalidad solo con sus ejercicios; el bloque extra aceptado puede usar cualquiera.
   const deLaModalidad = (e) => item.extra || e.mods.includes(prefs.modalidad);
+  if (ej.objeto) {
+    return EJERCICIOS.filter((e) => e.objeto === ej.objeto && e.id !== ej.id && !enSesion.has(e.id) && publicado(e)).sort((a, b) => (a.estilo === ej.estilo ? 0 : 1) - (b.estilo === ej.estilo ? 0 : 1) || a.orden - b.orden);
+  }
   const base = EJERCICIOS.filter((e) => e.id !== ej.id && compatible(e, prefs) && !enSesion.has(e.id) && deLaModalidad(e) && e.nivel <= prefs.nivel + 1);
   const ordenar = (l) => l.sort((a, b) => Math.abs(a.nivel - prefs.nivel) - Math.abs(b.nivel - prefs.nivel));
   let lista = ordenar(base.filter((e) => e.patron === ej.patron));
@@ -435,6 +447,11 @@ export function alternativas(item, prefs, sesion) {
 export function sustituir(sesion, bloqueIdx, itemIdx, nuevoId, prefs) {
   const viejo = sesion.bloques[bloqueIdx].items[itemIdx];
   const ej = POR_ID[nuevoId];
+  if (ej.objeto) {
+    sesion.bloques[bloqueIdx].items[itemIdx] = { ...viejo, id: ej.id, truco: true, lados: false, modo: 'tiempo' };
+    sesion.duracion = duracionSesion(sesion);
+    return sesion.bloques[bloqueIdx].items[itemIdx];
+  }
   if (!compatible(ej, prefs)) throw new Error('Ejercicio no compatible con tu material o con «sin saltos».');
   const bloque = sesion.bloques[bloqueIdx];
   const nuevo = prescribir(ej, { ...prefs, azar: Math.random }, { bloque: bloque.tipo, modalidad: prefs.modalidad, series: viejo.series });
@@ -450,4 +467,86 @@ export function sustituir(sesion, bloqueIdx, itemIdx, nuevoId, prefs) {
   sesion.duracion = duracionSesion(sesion);
   sesion.material = [...new Set(sesion.bloques.flatMap((b) => b.items).flatMap((it) => POR_ID[it.id].material))];
   return nuevo;
+}
+
+// ───────────── Malabares: práctica de trucos por tiempo ─────────────
+export function trucosDe(objeto, estilo) {
+  return EJERCICIOS.filter((e) => e.objeto === objeto && e.estilo === estilo && publicado(e)).sort((a, b) => a.orden - b.orden);
+}
+
+// Un truco se considera dominado cuando en su última práctica todas las rondas fueron «fácil».
+export function dominados(historial) {
+  const ult = {};
+  for (const s of historial) for (const it of s.items || []) {
+    if (!POR_ID[it.id]?.objeto || !it.registro?.length) continue;
+    if (!ult[it.id] || ult[it.id].fecha < s.fecha) ult[it.id] = { fecha: s.fecha, reg: it.registro };
+  }
+  const d = new Set();
+  for (const [id, { reg }] of Object.entries(ult)) {
+    const sens = reg.map((r) => r.sensacion).filter(Boolean);
+    if (sens.length && sens.every((x) => x === 'facil')) d.add(id);
+  }
+  return d;
+}
+
+export function crearSesionMalabares(prefsIn, historial = []) {
+  const prefs = { ...prefsIn };
+  prefs.objeto = OBJETOS[prefs.objeto] ? prefs.objeto : 'pelotas';
+  if (!OBJETOS[prefs.objeto].estilos[prefs.estilo]) prefs.estilo = Object.keys(OBJETOS[prefs.objeto].estilos)[0];
+  const T = prefs.minutos * 60;
+  const lista = trucosDe(prefs.objeto, prefs.estilo);
+  const dom = dominados(historial);
+  const aptos = lista.filter((e) => e.nivel <= prefs.nivel);
+  const base = aptos.length ? aptos : lista.slice(0, 1);
+  let idx = base.findIndex((e) => !dom.has(e.id));
+  const todosDominados = idx === -1;
+  if (todosDominados) idx = base.length - 1;
+  const actual = base[idx];
+  const anterior = idx > 0 ? base[idx - 1] : null;
+  const siguiente = lista[lista.indexOf(actual) + 1] || null;
+  const ajustes = [];
+  if (anterior && dom.has(anterior.id) && !todosDominados) ajustes.push(`Ya dominas «${anterior.nombre}»: hoy toca «${actual.nombre}».`);
+  if (todosDominados) ajustes.push(siguiente ? `Dominas los trucos de tu nivel. Cuando quieras, sube de nivel para practicar «${siguiente.nombre}».` : 'Dominas todos los trucos de este estilo: prueba otro estilo u otro objeto.');
+
+  const sesion = { creada: new Date().toISOString(), prefs, bloques: [], ajustes };
+  const blo = (nombre, tipo) => { const b = { nombre, tipo, items: [] }; sesion.bloques.push(b); return b; };
+  const cal = blo('Calentamiento', 'calentamiento');
+  const usados = new Set();
+  const tCal = prefs.minutos <= 5 ? 40 : Math.round(T * 0.1);
+  for (const id of ['munecas', 'rotacion-hombros', 'circulos-brazos']) {
+    if (duracionSesion(sesion) >= tCal) break;
+    const ej = POR_ID[id];
+    cal.items.push({ id, modo: 'tiempo', series: 1, descanso: 8, lados: false, seg: prefs.minutos <= 10 ? 25 : 35 });
+    usados.add(id);
+    void ej;
+  }
+  const prac = blo('Práctica', 'principal');
+  const calma = blo('Para terminar', 'calma');
+  calma.items.push({ id: 'estira-triceps', modo: 'tiempo', series: 1, descanso: 8, lados: true, seg: 15 });
+  if (prefs.minutos >= 20) calma.items.push({ id: 'cuello-lateral', modo: 'tiempo', series: 1, descanso: 8, lados: true, seg: 15 });
+
+  // Rondas de práctica: repaso del anterior, el truco del día y, si sobra tiempo, un intento del siguiente.
+  const ronda = prefs.minutos <= 5 ? 45 : prefs.minutos <= 10 ? 60 : 90;
+  const descanso = 20;
+  const add = (ej, series) => prac.items.push({ id: ej.id, modo: 'tiempo', series, descanso, lados: false, seg: ronda, truco: true });
+  if (anterior && prefs.minutos >= 10) add(anterior, 1);
+  add(actual, 1);
+  const quiereSiguiente = siguiente && prefs.minutos >= 20 && siguiente.nivel <= prefs.nivel + 1;
+  if (quiereSiguiente) add(siguiente, 1);
+  const principal = prac.items.find((i) => i.id === actual.id);
+  let guard = 0;
+  while (duracionSesion(sesion) + ronda + descanso <= T * 1.03 && guard++ < 30) principal.series++;
+  // ajuste fino con la duración de cada ronda
+  guard = 0;
+  while (Math.abs(duracionSesion(sesion) - T) > 15 && guard++ < 100) {
+    const sobra = duracionSesion(sesion) > T;
+    const nuevo = principal.seg + (sobra ? -5 : 5);
+    if (nuevo < 30 || nuevo > 150) break;
+    principal.seg = nuevo;
+  }
+  sesion.duracion = duracionSesion(sesion);
+  sesion.material = [];
+  sesion.objeto = OBJETOS[prefs.objeto].material;
+  sesion.avisos = avisos(prefs).filter((a) => !a.texto.startsWith('Necesitas'));
+  return sesion;
 }

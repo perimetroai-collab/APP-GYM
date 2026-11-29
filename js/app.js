@@ -3,12 +3,13 @@ import { EJERCICIOS, POR_ID, PARAR_GENERAL } from './ejercicios.js';
 import { FUENTES } from './fuentes.js';
 import {
   MODALIDADES, OBJETIVOS, NIVELES, MATERIALES, PREPARACION,
-  crearSesion, alternativas, sustituir, avisos, duracionSesion, publicado,
+  crearSesion, alternativas, sustituir, avisos, duracionSesion, publicado, trucosDe,
 } from './motor.js';
 import { almacen } from './almacen.js';
 import { crearEntrenador } from './entrenador.js';
 import { montarDemo } from './reproductor.js';
 import { CREDITO_ANIMACION, VIDEOS } from './demos.js';
+import { OBJETOS } from './malabares.js';
 
 const app = document.getElementById('app');
 const hoja = document.getElementById('hoja');
@@ -79,6 +80,7 @@ function prescripcion(it) {
   const trabajo = it.modo === 'tiempo' ? `${it.seg} s${lado}` : `${it.reps} rep.${lado}`;
   const series = it.series > 1 ? `${it.series} × ${trabajo}` : trabajo;
   const desc = it.descanso >= 15 ? ` · descanso ${it.descanso} s` : '';
+  if (it.truco) return `${it.series > 1 ? `${it.series} rondas` : '1 ronda'} de ${it.seg} s de práctica${desc}`;
   return `${series}${desc}${ej.modo === 'reps' && it.modo === 'tiempo' ? ' · a ritmo cómodo' : ''}`;
 }
 
@@ -166,19 +168,25 @@ function chips(nombre, opciones, valor, multi = false) {
 function renderInicio() {
   const p = estado.prefs;
   const av = avisos(p);
+  const mal = p.modalidad === 'malabares';
+  const obj = OBJETOS[p.objeto] ? p.objeto : 'pelotas';
+  const est = OBJETOS[obj].estilos[p.estilo] ? p.estilo : Object.keys(OBJETOS[obj].estilos)[0];
   app.innerHTML = `
     <h1>¿Qué entrenamos hoy?</h1>
     <div class="grupo"><h2>Modalidad</h2>${chips('modalidad', Object.fromEntries(Object.entries(MODALIDADES).map(([k, v]) => [k, v.nombre])), p.modalidad)}</div>
-    <div class="grupo"><h2>Objetivo</h2>${chips('objetivo', OBJETIVOS, p.objetivo)}</div>
+    ${mal ? `<div class="grupo"><h2>¿Con qué?</h2>${chips('objeto', Object.fromEntries(Object.entries(OBJETOS).map(([k, v]) => [k, v.nombre])), obj)}</div>
+    <div class="grupo"><h2>Estilo de juego</h2>${chips('estilo', OBJETOS[obj].estilos, est)}
+      <p style="color:var(--suave);font-size:.95rem;margin:8px 0 0">Progresión: ${trucosDe(obj, est).map((t) => esc(t.nombre)).join(' → ')}</p></div>`
+    : `<div class="grupo"><h2>Objetivo</h2>${chips('objetivo', OBJETIVOS, p.objetivo)}</div>`}
     <div class="grupo"><h2>Nivel</h2>${chips('nivel', NIVELES, p.nivel)}</div>
     <div class="grupo"><h2>Tiempo disponible</h2>${chips('minutos', { 5: '5 min', 10: '10 min', 20: '20 min', 30: '30 min' }, p.minutos)}</div>
-    <div class="grupo"><h2>Material</h2>
+    ${mal ? '' : `<div class="grupo"><h2>Material</h2>
       <div class="chips"><button type="button" class="chip" data-campo="sin-material" aria-pressed="${p.material.length === 0}">Sin accesorios</button></div>
       <div style="height:8px"></div>${chips('material', MATERIALES, p.material, true)}</div>
     <div class="grupo">
       <button type="button" class="interruptor" role="switch" data-campo="sinSaltos" aria-checked="${p.sinSaltos}">
         <span>Bajo impacto, sin saltos<small>Nunca te propondremos ejercicios con saltos.</small></span><span class="pista"></span></button>
-    </div>
+    </div>`}
     <div id="avisos">${av.map((a) => `<div class="mensaje">${esc(a.texto)}${a.ofrece ? `<br><button class="boton peq" data-extra="${a.ofrece}">${p.bloqueExtra === a.ofrece ? '✓ Bloque de ' + a.ofrece + ' añadido (quitar)' : 'Añadir bloque de ' + a.ofrece}</button>` : ''}</div>`).join('')}</div>
     <button class="boton principal grande" id="preparar">Preparar sesión</button>
   `;
@@ -199,6 +207,7 @@ function renderInicio() {
       const v = b.dataset.valor;
       p[b.dataset.campo] = ['nivel', 'minutos'].includes(b.dataset.campo) ? Number(v) : v;
       if (b.dataset.campo === 'modalidad' || b.dataset.campo === 'objetivo') p.bloqueExtra = null;
+      if (b.dataset.campo === 'objeto') p.estilo = Object.keys(OBJETOS[v].estilos)[0];
     } else return;
     almacen.guardarPrefs(p);
     const y = window.scrollY;
@@ -219,15 +228,16 @@ function renderPrevia() {
   if (!s) return ir('inicio');
   const p = s.prefs;
   s.duracion = duracionSesion(s);
-  const mat = s.material.length ? s.material.map((m) => MATERIALES[m]).join(', ') : 'Nada: solo tu cuerpo';
+  const mal = p.modalidad === 'malabares';
+  const mat = s.objeto ? s.objeto : s.material.length ? s.material.map((m) => MATERIALES[m]).join(', ') : 'Nada: solo tu cuerpo';
   app.innerHTML = `
     <h1>Tu sesión</h1>
-    <p>${esc(MODALIDADES[p.modalidad].nombre)} · ${esc(OBJETIVOS[p.objetivo])} · ${esc(NIVELES[p.nivel])}${p.sinSaltos ? ' · sin saltos' : ''}</p>
+    <p>${esc(MODALIDADES[p.modalidad].nombre)} · ${mal ? `${esc(OBJETOS[p.objeto].nombre)} · ${esc(OBJETOS[p.objeto].estilos[p.estilo])}` : esc(OBJETIVOS[p.objetivo])} · ${esc(NIVELES[p.nivel])}${p.sinSaltos && !mal ? ' · sin saltos' : ''}</p>
     <div class="resumen">
       <div class="dato"><b>${minTxt(s.duracion)}</b><span>duración total, con descansos</span></div>
-      <div class="dato"><b>${s.bloques.reduce((n, b) => n + b.items.length, 0)}</b><span>ejercicios</span></div>
+      <div class="dato"><b>${s.bloques.reduce((n, b) => n + b.items.length, 0)}</b><span>${mal ? 'trucos y ejercicios' : 'ejercicios'}</span></div>
     </div>
-    <div class="mensaje info"><b>Prepara:</b> ${esc(mat)}.${s.material.includes('silla') ? ' La silla, firme, sin ruedas y apoyada contra la pared.' : ''}</div>
+    <div class="mensaje info"><b>Prepara:</b> ${esc(mat.replace(/\.$/, ''))}.${s.material.includes('silla') ? ' La silla, firme, sin ruedas y apoyada contra la pared.' : ''}</div>
     ${s.avisos.map((a) => `<div class="mensaje">${esc(a.texto)}</div>`).join('')}
     ${s.ajustes.map((a) => `<div class="mensaje info">${esc(a)}</div>`).join('')}
     <p style="color:var(--suave);font-size:.95rem">El cronómetro solo corre cuando pulsas «Empezar»; el tiempo que pasas mirando la demostración no cuenta.</p>
@@ -351,9 +361,12 @@ function finTrabajo(registro) {
   const r = estado.run;
   const p = pasoActual();
   const clave = `${p.bi}:${p.ii}`;
-  if (registro) (r.registros[clave] = r.registros[clave] || []).push(registro);
   const ultimoLado = p.lado === p.lados;
   const sig = siguientePasoInfo();
+  if (registro && p.it.truco && sig && p.it.descanso > 0) {
+    // en malabares la valoración de cada ronda se pide durante el descanso
+    r.pendienteRegistro = { clave, reg: { ...registro, sensacion: null } };
+  } else if (registro) (r.registros[clave] = r.registros[clave] || []).push(registro);
   if (!ultimoLado) {
     // cambio de lado: breve preparación
     r.i++;
@@ -490,9 +503,10 @@ function renderSesionDinamica() {
       <div class="numero" id="numero">${mmss(r.restante)}</div><div class="despues">${despues}</div></div>`;
     if (r.fase === 'descanso' && r.pendienteRegistro) {
       const reg = r.pendienteRegistro.reg;
-      html += `<div class="registro"><b>¿Cuántas repeticiones hiciste?</b>
-        <div class="stepper"><button data-c="menos" aria-label="Una menos">−</button><output id="reps-hechas">${reg.reps}</output><button data-c="mas" aria-label="Una más">+</button></div>
-        ${masa ? `<b>¿Cómo te fue?</b><div class="sensaciones">
+      const truco = 'seg' in reg;
+      html += `<div class="registro">${truco ? '' : `<b>¿Cuántas repeticiones hiciste?</b>
+        <div class="stepper"><button data-c="menos" aria-label="Una menos">−</button><output id="reps-hechas">${reg.reps}</output><button data-c="mas" aria-label="Una más">+</button></div>`}
+        ${masa || truco ? `<b>${truco ? '¿Cómo te salió esta ronda?' : '¿Cómo te fue?'}</b><div class="sensaciones">
           ${['facil', 'justa', 'dificil'].map((k) => `<button class="boton" data-c="sens" data-v="${k}" aria-pressed="${reg.sensacion === k}">${{ facil: 'Fácil', justa: 'Justa', dificil: 'Demasiado difícil' }[k]}</button>`).join('')}</div>` : ''}
       </div>`;
     }

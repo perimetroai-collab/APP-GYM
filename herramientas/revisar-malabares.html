@@ -1,0 +1,10 @@
+<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="../css/app.css">
+<style>body{padding:8px} .f{display:inline-block;width:160px;margin:2px;vertical-align:top;font:11px sans-serif} .f div{width:160px;height:120px;border:1px solid #ccc;background:#fff}</style>
+<div id="c"></div>
+<script type="module">
+import { ANIM_MALABARES } from '../js/malabares.js'; import { pintarFotograma } from '../js/reproductor.js';
+const c=document.getElementById('c');
+for (const id of Object.keys(ANIM_MALABARES)){ const row=document.createElement('div'); c.appendChild(row);
+  for (let i=0;i<7;i++){ const w=document.createElement('span'); w.className='f'; const d=document.createElement('div'); w.append(d, id+' t='+(i*0.37).toFixed(2)); row.appendChild(w); pintarFotograma(d,id,i); } }
+document.title='ok';
+</script>

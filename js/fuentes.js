@@ -21,4 +21,12 @@ export const FUENTES = {
     nombre: 'Mayo Clinic – Stretching: Focus on flexibility',
     url: 'https://www.mayoclinic.org/healthy-lifestyle/fitness/in-depth/stretching/art-20047931',
   },
+  malabares: {
+    nombre: 'Juggling Information Service (técnica básica de malabares)',
+    url: 'https://www.juggling.org/',
+  },
+  ija: {
+    nombre: 'International Jugglers\' Association',
+    url: 'https://www.juggle.org/',
+  },
 };

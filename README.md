@@ -4,7 +4,7 @@ App web gratuita en español para entrenar en casa. Funciona en el navegador del
 
 ## Qué incluye
 
-- Modalidades: pilates, funcional, calistenia, yoga, gimnasia general, stretching y gimnasia deportiva (bases seguras en casa). Cada modalidad usa solo sus propios ejercicios.
+- Modalidades: pilates, funcional, calistenia, yoga, gimnasia general, stretching, gimnasia deportiva (bases seguras en casa) y malabares (pelotas, flower stick y pañuelos, con trucos y estilos de juego que avanzan según cómo te salen). Cada modalidad usa solo sus propios ejercicios.
 - Objetivo, nivel, tiempo (5, 10, 20 o 30 min), material (sin accesorios, pared, silla firme sin ruedas, toalla, botellas de agua) y opción sin saltos.
 - Sesiones que respetan el tiempo elegido, descansos incluidos, con calentamiento y vuelta a la calma.
 - Cada ejercicio: demostración animada en bucle (sin sonido), cómo colocarte, moverte y respirar, «Fíjate en esto», «Error frecuente», cuánto hacer, variante fácil, esfuerzo esperado y señales para parar.

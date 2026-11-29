@@ -2,6 +2,7 @@
 // Cada demo: x (posición del ancla), props (pared, silla, toalla, botellas, esterilla)
 // y fotogramas clave { p: pose, m: segundos de movimiento, q: segundos quieto, txt }.
 import { resolver } from './figura.js';
+import { ANIM_MALABARES } from './malabares.js';
 
 const P = (...o) => resolver(Object.assign({}, ...o));
 
@@ -461,6 +462,8 @@ export const DEMOS = {
     k(P({ ancla: 'cadera', t: -86, l1t: 0, l1s: 0, l2t: 0, l2s: 0, p1: -90, p2: -90, mano1: [20, 54], mano2: [20, 54] }), 1, 0.3, 'Baja despacio'),
   ] },
 };
+for (const [id, anim] of Object.entries(ANIM_MALABARES)) DEMOS[id] = { malabar: anim };
+
 // Vídeos reales con licencia (opcionales). Cuando se añada uno, sustituye a la animación.
 // Formato: id: { src, fuente, licencia, atribucion, verificadoMovil: true|false }
 export const VIDEOS = {};

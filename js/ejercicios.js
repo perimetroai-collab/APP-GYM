@@ -1,3 +1,5 @@
+import { TRUCOS } from './malabares.js';
+
 // Biblioteca inicial de ejercicios.
 // material: lo que el ejercicio NECESITA ([] = sin accesorios).
 // carga: admite botellas de agua como peso extra opcional.
@@ -26,7 +28,7 @@ export const EJERCICIOS = [
     fuentes: ['nhs', 'ace'],
   },
   {
-    id: 'circulos-brazos', nombre: 'Círculos de brazos', mods: ['gimnasia', 'calistenia', 'funcional', 'acrobacia'],
+    id: 'circulos-brazos', nombre: 'Círculos de brazos', mods: ['gimnasia', 'calistenia', 'funcional', 'acrobacia', 'malabares'],
     patron: 'calentar', tipo: 'movilidad', nivel: 1, material: [], saltos: false, modo: 'tiempo', seg: 30,
     coloca: 'De pie, pies a la anchura de las caderas, brazos estirados hacia los lados a la altura de los hombros.',
     mueve: 'Dibuja círculos pequeños con las manos y hazlos más grandes poco a poco. A mitad de tiempo, cambia de sentido.',
@@ -831,7 +833,7 @@ export const EJERCICIOS = [
     fuentes: ['mayo'],
   },
   {
-    id: 'cuello-lateral', nombre: 'Estiramiento lateral de cuello', mods: ['stretching', 'yoga', 'gimnasia'],
+    id: 'cuello-lateral', nombre: 'Estiramiento lateral de cuello', mods: ['stretching', 'yoga', 'gimnasia', 'malabares'],
     patron: 'estira-cuello', tipo: 'estiramiento', nivel: 1, material: [], saltos: false, modo: 'tiempo', seg: 20, lados: true,
     coloca: 'Sentado o de pie, espalda recta y hombros relajados.',
     mueve: 'Inclina la oreja hacia el hombro sin subir el hombro. Mantén y cambia de lado.',
@@ -916,7 +918,7 @@ export const EJERCICIOS = [
     fuentes: ['mayo'],
   },
   {
-    id: 'estira-triceps', nombre: 'Estiramiento de brazo por encima de la cabeza', mods: ['stretching', 'gimnasia', 'yoga', 'calistenia', 'funcional'],
+    id: 'estira-triceps', nombre: 'Estiramiento de brazo por encima de la cabeza', mods: ['stretching', 'gimnasia', 'yoga', 'calistenia', 'funcional', 'malabares'],
     patron: 'estira-pecho', tipo: 'estiramiento', nivel: 1, material: [], saltos: false, modo: 'tiempo', seg: 20, lados: true,
     coloca: 'De pie o sentado, espalda recta.',
     mueve: 'Sube un brazo, dobla el codo y deja caer la mano detrás de la nuca. Con la otra mano, empuja suavemente el codo. Mantén y cambia.',
@@ -945,7 +947,7 @@ export const EJERCICIOS = [
   },
 // ───────────── AMPLIACIÓN: MÁS VARIEDAD DENTRO DE CADA MODALIDAD ─────────────
   {
-    id: 'rotacion-hombros', nombre: 'Rotación de hombros', mods: ['calistenia', 'funcional', 'gimnasia', 'pilates', 'acrobacia'],
+    id: 'rotacion-hombros', nombre: 'Rotación de hombros', mods: ['calistenia', 'funcional', 'gimnasia', 'pilates', 'acrobacia', 'malabares'],
     patron: 'calentar', tipo: 'movilidad', nivel: 1, material: [], saltos: false, modo: 'tiempo', seg: 30,
     coloca: 'De pie o sentado, brazos relajados a los lados.',
     mueve: 'Sube los hombros hacia las orejas, llévalos atrás, bájalos y vuelve adelante, dibujando círculos lentos. A mitad de tiempo, cambia de sentido.',
@@ -1086,7 +1088,7 @@ export const EJERCICIOS = [
   },
 // ───────────── GIMNASIA DEPORTIVA (bases seguras en casa) ─────────────
   {
-    id: 'munecas', nombre: 'Calentamiento de muñecas', mods: ['acrobacia'],
+    id: 'munecas', nombre: 'Calentamiento de muñecas', mods: ['acrobacia', 'malabares'],
     patron: 'calentar', tipo: 'movilidad', nivel: 1, material: [], saltos: false, modo: 'tiempo', seg: 40,
     coloca: 'A cuatro patas, manos debajo de los hombros con los dedos abiertos y rodillas debajo de la cadera (sobre una toalla si quieres).',
     mueve: 'Lleva el peso despacio hacia delante, pasando los hombros por delante de las manos, y vuelve atrás. Después, gira las manos con los dedos hacia las rodillas y repite más suave.',
@@ -1226,5 +1228,7 @@ export const EJERCICIOS = [
     fuentes: ['ace'],
   },
 ];
+
+EJERCICIOS.push(...TRUCOS);
 
 export const POR_ID = Object.fromEntries(EJERCICIOS.map((e) => [e.id, e]));

@@ -1,6 +1,7 @@
 // Reproductor de demostraciones: anima la figura en SVG (o muestra un vídeo con licencia).
 import { colocar, mezclar, SUELO, ANCHO, ALTO, L } from './figura.js';
 import { DEMOS, VIDEOS } from './demos.js';
+import { montarMalabar, pintarMalabar } from './malabares-anim.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 const suave = (x) => x * x * (3 - 2 * x);
@@ -153,6 +154,7 @@ export function montarDemo(cont, id, { mini = false, controles = true } = {}) {
     return { reiniciar: () => { v.currentTime = 0; v.play(); }, pausar: () => v.pause(), reanudar: () => v.play(), destruir: () => v.remove() };
   }
   const demo = DEMOS[id];
+  if (demo?.malabar) return montarMalabar(cont, demo.malabar, { mini, controles });
   if (!demo) {
     cont.classList.add('pendiente');
     cont.textContent = 'Demostración pendiente de publicación';
@@ -252,6 +254,12 @@ export function montarDemo(cont, id, { mini = false, controles = true } = {}) {
 export function pintarFotograma(cont, id, idx) {
   const demo = DEMOS[id];
   cont.replaceChildren();
+  if (demo.malabar) {
+    const svg = el('svg', { viewBox: '20 -40 280 210' });
+    cont.appendChild(svg);
+    pintarMalabar(svg, demo.malabar, idx * 0.37);
+    return;
+  }
   const svg = el('svg', { viewBox: `0 0 ${ANCHO} ${ALTO}` });
   cont.appendChild(svg);
   const gSuelo = el('g', {}, svg);

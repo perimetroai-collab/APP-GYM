@@ -20,7 +20,7 @@ function escribir(k, v) {
 
 export const PREFS_DEF = {
   modalidad: 'funcional', objetivo: 'activo', nivel: 1, minutos: 10,
-  material: [], sinSaltos: false, bloqueExtra: null,
+  material: [], sinSaltos: false, bloqueExtra: null, objeto: 'pelotas', estilo: 'toss',
 };
 export const AJUSTES_DEF = { entrenador: 'energia', voz: true };
 
