@@ -190,7 +190,10 @@ export function ajustesDesdeHistorial(prefs, historial = []) {
 }
 
 export function sugerenciaProgreso(it, previo, prefs) {
-  if (!previo) return null;
+  // solo se compara con un registro del mismo tipo (repeticiones con repeticiones, tiempo con tiempo)
+  if (!previo || previo.item.modo !== it.modo) return null;
+  const valido = previo.item.registro.every((r) => (it.modo === 'reps' ? Number.isFinite(r.reps) : Number.isFinite(r.seg)));
+  if (!valido) return null;
   const ej = POR_ID[it.id];
   const reg = previo.item.registro;
   const sens = reg.map((r) => r.sensacion);

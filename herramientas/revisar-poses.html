@@ -1,0 +1,11 @@
+<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="../css/app.css">
+<style>body{padding:8px} .f{display:inline-block;width:200px;margin:2px;vertical-align:top;font:11px sans-serif} .f div{width:200px;height:150px;border:1px solid #ccc;background:#fff}</style>
+<div id="c"></div>
+<script type="module">
+import { DEMOS } from '../js/demos.js'; import { pintarFotograma } from '../js/reproductor.js';
+const ids = (new URLSearchParams(location.search).get('ids')||Object.keys(DEMOS).join(',')).split(',');
+const c=document.getElementById('c');
+for (const id of ids){ const row=document.createElement('div'); c.appendChild(row);
+  DEMOS[id].frames.forEach((f,i)=>{ const w=document.createElement('span'); w.className='f'; const d=document.createElement('div'); w.append(d, id+' #'+i+' '+f.txt); row.appendChild(w); pintarFotograma(d,id,i); });}
+document.title='ok';
+</script>
