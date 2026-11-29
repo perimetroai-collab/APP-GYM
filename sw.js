@@ -1,5 +1,5 @@
 // Service worker: guarda la app para usarla sin conexión.
-const VERSION = 'entrena-v3';
+const VERSION = 'entrena-v4';
 const ARCHIVOS = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css',
   'js/app.js', 'js/motor.js', 'js/ejercicios.js', 'js/fuentes.js', 'js/almacen.js', 'js/entrenador.js',
@@ -16,7 +16,9 @@ self.addEventListener('activate', (e) => {
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
   e.respondWith(
-    fetch(e.request).then((r) => {
+    // no-cache: siempre pregunta al servidor si hay versión nueva (GitHub Pages guarda 10 min en caché)
+    fetch(e.request, { cache: 'no-cache' }).then((r) => {
+      if (!r.ok) return r;
       const copia = r.clone();
       caches.open(VERSION).then((c) => c.put(e.request, copia));
       return r;

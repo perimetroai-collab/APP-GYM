@@ -814,7 +814,21 @@ function render() {
 
 window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); window.__instalar = e; });
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
-  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+  // Las actualizaciones llegan solas: el navegador busca una versión nueva al abrir la app
+  // y, cuando la instala, recarga la página (salvo en mitad de una sesión).
+  const habiaControl = !!navigator.serviceWorker.controller;
+  let recargado = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!habiaControl || recargado) return;
+    if (estado.vista === 'sesion') { mostrarToast('Hay una versión nueva: se aplicará al terminar.'); return; }
+    recargado = true;
+    location.reload();
+  });
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then((reg) => {
+      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => {}); });
+    }).catch(() => {});
+  });
 }
 
 render();
