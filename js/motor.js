@@ -10,6 +10,7 @@ export const MODALIDADES = {
   yoga: { nombre: 'Yoga', sereno: true },
   gimnasia: { nombre: 'Gimnasia general', sereno: false },
   stretching: { nombre: 'Stretching', sereno: true },
+  acrobacia: { nombre: 'Gimnasia deportiva', sereno: false },
 };
 
 export const OBJETIVOS = {
@@ -40,6 +41,7 @@ const ESTRUCTURA = {
   pilates: ['core', 'gluteo', 'espalda', 'core', 'cadera', 'gluteo', 'empuje', 'core', 'columna'],
   gimnasia: ['piernas', 'cardio', 'empuje', 'tiron', 'core', 'gluteo', 'equilibrio', 'cardio', 'gemelos', 'espalda'],
   yoga: ['yoga-de-pie', 'yoga-de-pie', 'equilibrio', 'yoga-suelo', 'yoga-de-pie', 'yoga-suelo', 'estira-pierna-delante', 'estira-gluteo', 'columna', 'estira-ingle'],
+  acrobacia: ['core', 'invertida', 'rodar', 'equilibrio', 'espalda', 'flex', 'impulso', 'empuje', 'estira-pierna-delante', 'invertida', 'estira-pierna-atras', 'core'],
   stretching: ['estira-pierna-atras', 'estira-pierna-delante', 'estira-gluteo', 'estira-pecho', 'estira-gemelo', 'columna', 'estira-ingle', 'estira-cuello', 'yoga-suelo'],
 };
 
@@ -164,6 +166,10 @@ export function avisos(prefs) {
     a.push({ texto: 'El pilates fortalece, pero para ganar masa muscular conviene sumar un bloque de fuerza con más carga.', ofrece: 'fuerza' });
   if (m === 'stretching' && prefs.objetivo === 'resistencia')
     a.push({ texto: 'El stretching no mejora la resistencia cardiovascular; puedes añadir un bloque de cardio suave.', ofrece: 'cardio' });
+  if (m === 'acrobacia')
+    a.push({ texto: 'Las volteretas, la rueda lateral y los mortales necesitan colchoneta y alguien que te ayude al principio; aquí trabajamos las bases seguras para llegar a ellos.' });
+  if (m === 'acrobacia' && !prefs.material.includes('pared'))
+    a.push({ texto: 'Con una pared libre podrás practicar las posiciones invertidas, la base de la vertical.' });
   if (prefs.objetivo === 'definicion')
     a.push({ texto: 'La definición depende sobre todo de la alimentación y el descanso; aquí entrenamos fuerza para conservar músculo, no prometemos resultados por hacer muchas repeticiones.' });
   if ((prefs.objetivo === 'masa' || prefs.objetivo === 'fuerza') && prefs.minutos <= 5)
@@ -319,7 +325,7 @@ export function crearSesion(prefsIn, historial = [], semilla = Date.now()) {
     void p2;
   }
 
-  const principal = bloque(sereno ? 'Secuencia' : m === 'funcional' && OBJ[prefs.objetivo].formato === 'circuito' ? 'Circuito' : 'Bloque principal', 'principal', prefs.objetivo === 'movilidad' && !sereno && m !== 'pilates' ? ESTRUCTURA_MOVILIDAD : ESTRUCTURA[m], tPrincipal);
+  const principal = bloque(sereno ? 'Secuencia' : m === 'funcional' && OBJ[prefs.objetivo].formato === 'circuito' ? 'Circuito' : 'Bloque principal', 'principal', prefs.objetivo === 'movilidad' && !sereno && !['pilates', 'acrobacia'].includes(m) ? ESTRUCTURA_MOVILIDAD : ESTRUCTURA[m], tPrincipal);
   bloques.push(principal);
   if (bloqueExtra) bloques.push(bloqueExtra);
   bloques.push(calma);

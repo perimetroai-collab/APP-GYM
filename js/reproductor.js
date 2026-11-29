@@ -18,7 +18,7 @@ function encuadrar(svg, colocados, demo) {
   let x1 = Math.min(...pts.map((p) => p.x)) - 22;
   let x2 = Math.max(...pts.map((p) => p.x)) + 22;
   let y1 = Math.min(...pts.map((p) => p.y)) - 26;
-  let y2 = demo.frames[0].p.vista === 'cenital' ? Math.max(...pts.map((p) => p.y)) + 22 : SUELO + 12;
+  let y2 = demo.frames[0].p.vista === 'cenital' || demo.frames[0].p.arriba ? Math.max(...pts.map((p) => p.y)) + 22 : SUELO + 12;
   const tienePared = (demo.props || []).some((p) => p.tipo === 'pared' || p.tipo === 'silla');
   if (tienePared) { x1 -= 26; x2 += 26; y1 = Math.min(y1, 60); }
   let w = x2 - x1;
@@ -178,7 +178,7 @@ export function montarDemo(cont, id, { mini = false, controles = true } = {}) {
   const x0 = ANCHO / 2 - (Math.min(...xs) + Math.max(...xs)) / 2;
   const colocados = demo.frames.map((f) => colocar(f.p, x0));
   const enc = encuadrar(svg, colocados, demo);
-  if (vista !== 'cenital') el('rect', { x: enc.x1, y: SUELO, width: enc.w, height: 60, fill: 'var(--suelo)', opacity: 0.35 }, gSuelo);
+  if (vista !== 'cenital' && !demo.frames[0].p.arriba) el('rect', { x: enc.x1, y: SUELO, width: enc.w, height: 60, fill: 'var(--suelo)', opacity: 0.35 }, gSuelo);
 
   let t0 = performance.now();
   let pausado = false;
@@ -263,7 +263,7 @@ export function pintarFotograma(cont, id, idx) {
   const x0 = ANCHO / 2 - (Math.min(...xs) + Math.max(...xs)) / 2;
   const colocados = demo.frames.map((f) => colocar(f.p, x0));
   const enc = encuadrar(svg, colocados, demo);
-  if (demo.frames[0].p.vista !== 'cenital') el('rect', { x: enc.x1, y: SUELO, width: enc.w, height: 60, fill: 'var(--suelo)', opacity: 0.35 }, gSuelo);
+  if (demo.frames[0].p.vista !== 'cenital' && !demo.frames[0].p.arriba) el('rect', { x: enc.x1, y: SUELO, width: enc.w, height: 60, fill: 'var(--suelo)', opacity: 0.35 }, gSuelo);
   const q = colocados[idx];
   q.curva = demo.frames[idx].p.c;
   dibujarFigura(gFig, q);

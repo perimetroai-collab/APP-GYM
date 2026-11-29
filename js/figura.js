@@ -36,8 +36,8 @@ export function resolver(pose) {
   return r;
 }
 
-const CAMPOS = ['t', 'n', 'c', 'a1u', 'a1f', 'a2u', 'a2f', 'l1t', 'l1s', 'l2t', 'l2s', 'p1', 'p2', 'aire', 'ox', 'hx', 'sx'];
-const DEF = { t: -90, n: 0, c: 0, a1u: 90, a1f: 90, a2u: 90, a2f: 90, l1t: 90, l1s: 90, l2t: 90, l2s: 90, p1: -90, p2: -90, aire: 0, ox: 0, hx: 0, sx: 0 };
+const CAMPOS = ['t', 'n', 'c', 'a1u', 'a1f', 'a2u', 'a2f', 'l1t', 'l1s', 'l2t', 'l2s', 'p1', 'p2', 'aire', 'ox', 'oy', 'hx', 'sx'];
+const DEF = { t: -90, n: 0, c: 0, a1u: 90, a1f: 90, a2u: 90, a2f: 90, l1t: 90, l1s: 90, l2t: 90, l2s: 90, p1: -90, p2: -90, aire: 0, ox: 0, oy: 0, hx: 0, sx: 0 };
 
 function lerpAng(a, b, k) {
   let d = ((b - a + 540) % 360) - 180;
@@ -45,11 +45,11 @@ function lerpAng(a, b, k) {
 }
 
 export function mezclar(a, b, k) {
-  const r = { vista: k < 0.5 ? a.vista : b.vista, ancla: k < 0.5 ? a.ancla : b.ancla };
+  const r = { vista: k < 0.5 ? a.vista : b.vista, ancla: k < 0.5 ? a.ancla : b.ancla, arriba: a.arriba || b.arriba };
   for (const c of CAMPOS) {
     const va = a[c] ?? DEF[c];
     const vb = b[c] ?? DEF[c];
-    r[c] = ['aire', 'ox', 'hx', 'sx'].includes(c) ? va + (vb - va) * k : lerpAng(va, vb, k);
+    r[c] = ['aire', 'ox', 'oy', 'hx', 'sx'].includes(c) ? va + (vb - va) * k : lerpAng(va, vb, k);
   }
   return r;
 }
@@ -92,7 +92,7 @@ export function colocar(pose, x0) {
   const todos = [pt.cabeza, pt.hombro, pt.cadera, pt.rod1, pt.tob1, pt.pun1, pt.rod2, pt.tob2, pt.pun2, pt.cod1, pt.man1, pt.cod2, pt.man2];
   const maxY = Math.max(...todos.map((q) => q.y), pt.cabeza.y + L.cabeza - 2);
   const dx = x0 + (pose.ox || 0) - ancla.x;
-  const dy = pose.vista === 'cenital' ? 118 - pt.cadera.y : SUELO - 3 - maxY - (pose.aire || 0);
+  const dy = pose.vista === 'cenital' || pose.arriba ? 118 - pt.cadera.y + (pose.oy || 0) : SUELO - 3 - maxY - (pose.aire || 0);
   const r = {};
   for (const [k, v] of Object.entries(pt)) r[k] = typeof v === 'object' ? p(v.x + dx, v.y + dy) : v;
   return r;
