@@ -10,6 +10,8 @@ import { crearEntrenador } from './entrenador.js';
 import { montarDemo } from './reproductor.js';
 import { CREDITO_ANIMACION, VIDEOS } from './demos.js';
 import { OBJETOS } from './malabares.js';
+import { PROGRAMAS, PROGRAMA_POR_ID, diaActual, prefsDelDia, entrenadoHoy } from './programas.js';
+import { fotos, comprimir, tocaFotoSemanal } from './fotos.js';
 
 const app = document.getElementById('app');
 const hoja = document.getElementById('hoja');
@@ -165,14 +167,17 @@ function chips(nombre, opciones, valor, multi = false) {
   }).join('')}</div>`;
 }
 
-function renderInicio() {
+function renderPreferencias() {
   const p = estado.prefs;
+  const configurado = almacen.configurado();
   const av = avisos(p);
   const mal = p.modalidad === 'malabares';
   const obj = OBJETOS[p.objeto] ? p.objeto : 'pelotas';
   const est = OBJETOS[obj].estilos[p.estilo] ? p.estilo : Object.keys(OBJETOS[obj].estilos)[0];
   app.innerHTML = `
-    <h1>¿Qué entrenamos hoy?</h1>
+    ${configurado ? '<button class="boton peq" id="volver-hoy">‹ Volver</button>' : ''}
+    <h1>${configurado ? 'Sesión a tu medida' : '¿Qué entrenamos hoy?'}</h1>
+    ${configurado ? '' : '<p style="color:var(--suave)">Elige una vez lo que te apetece. La próxima vez la app abrirá con tu sesión lista.</p>'}
     <div class="grupo"><h2>Modalidad</h2>${chips('modalidad', Object.fromEntries(Object.entries(MODALIDADES).map(([k, v]) => [k, v.nombre])), p.modalidad)}</div>
     ${mal ? `<div class="grupo"><h2>¿Con qué?</h2>${chips('objeto', Object.fromEntries(Object.entries(OBJETOS).map(([k, v]) => [k, v.nombre])), obj)}</div>
     <div class="grupo"><h2>Estilo de juego</h2>${chips('estilo', OBJETOS[obj].estilos, est)}
@@ -194,6 +199,7 @@ function renderInicio() {
     const b = e.target.closest('button');
     if (!b) return;
     if (b.id === 'preparar') return prepararSesion();
+    if (b.id === 'volver-hoy') return ir('inicio');
     if (b.dataset.extra) {
       p.bloqueExtra = p.bloqueExtra === b.dataset.extra ? null : b.dataset.extra;
     } else if (b.dataset.campo === 'sin-material') {
@@ -211,9 +217,168 @@ function renderInicio() {
     } else return;
     almacen.guardarPrefs(p);
     const y = window.scrollY;
-    renderInicio();
+    renderPreferencias();
     window.scrollTo(0, y);
   };
+}
+
+// ───────────── INICIO: tu sesión de hoy ─────────────
+const resumenPrefs = (q) => [
+  MODALIDADES[q.modalidad]?.nombre,
+  q.modalidad === 'malabares' ? `${OBJETOS[q.objeto]?.nombre || ''} · ${OBJETOS[q.objeto]?.estilos[q.estilo] || ''}` : OBJETIVOS[q.objetivo],
+  `${q.minutos} min`,
+  NIVELES[q.nivel],
+].filter(Boolean).join(' · ');
+
+function cuadricula(prog, estadoProg) {
+  const hechos = estadoProg.hechos.length;
+  let html = '<div class="cuadricula" role="list">';
+  for (let s = 0; s < prog.semanas; s++) {
+    html += `<div class="semana-fila" role="listitem"><span class="sem">S${s + 1}</span>`;
+    for (let d = 0; d < prog.diasSemana; d++) {
+      const i = s * prog.diasSemana + d;
+      const cls = i < hechos ? 'hecho' : i === hechos ? 'actual' : '';
+      html += `<span class="dia-prog ${cls}" aria-label="Día ${i + 1}${i < hechos ? ', hecho' : i === hechos ? ', el siguiente' : ''}">${i < hechos ? '✓' : i + 1}</span>`;
+    }
+    html += '</div>';
+  }
+  return `${html}</div>`;
+}
+
+function renderInicio() {
+  if (!almacen.configurado()) return renderPreferencias();
+  const p = estado.prefs;
+  const h = almacen.historial();
+  const prog = almacen.programa();
+  const d = diaActual(prog);
+  const ultima = h[h.length - 1];
+  let tarjetaPrograma = '';
+  if (d && !d.terminado) {
+    const pd = prefsDelDia(prog, p);
+    const hecho = entrenadoHoy(prog);
+    tarjetaPrograma = `<section class="tarjeta destacada">
+      <p class="sobre">Tu programa · semana ${d.dia.semana} de ${d.prog.semanas}</p>
+      <h2>${esc(d.prog.nombre)}</h2>
+      <p><b>Día ${d.indice + 1} de ${d.prog.dias.length}:</b> ${esc(resumenPrefs(pd))}</p>
+      ${hecho ? '<p class="mensaje info">Hoy ya entrenaste. Descansar también es parte del programa; si te apetece, puedes hacer el siguiente día.</p>' : ''}
+      ${cuadricula(d.prog, prog)}
+      <button class="boton principal grande" id="hoy-programa">${hecho ? `Hacer el día ${d.indice + 1}` : `▶ Empezar el día ${d.indice + 1}`}</button>
+      <button class="boton peq" id="dejar-programa" style="margin-top:8px">Dejar el programa</button>
+    </section>`;
+  } else if (d?.terminado) {
+    tarjetaPrograma = `<section class="tarjeta destacada">
+      <p class="sobre">Programa completado</p><h2>${esc(d.prog.nombre)}</h2>
+      ${cuadricula(d.prog, prog)}
+      <p>Has hecho los ${d.prog.dias.length} días. Compara tus fotos en Progreso o elige otro programa.</p>
+      <button class="boton" id="dejar-programa">Cerrar este programa</button>
+    </section>`;
+  }
+  app.innerHTML = `
+    <h1>Hoy</h1>
+    <div id="aviso-foto"></div>
+    ${tarjetaPrograma}
+    <section class="tarjeta ${tarjetaPrograma ? '' : 'destacada'}">
+      <p class="sobre">${tarjetaPrograma ? 'O una sesión suelta' : 'Tu sesión de hoy'}</p>
+      <h2>${esc(MODALIDADES[p.modalidad]?.nombre || '')}</h2>
+      <p>${esc(resumenPrefs(p))}${p.modalidad !== 'malabares' ? ` · ${p.material.length ? esc(p.material.map((m) => MATERIALES[m]).join(', ')) : 'sin accesorios'}${p.sinSaltos ? ' · sin saltos' : ''}` : ''}</p>
+      <button class="boton ${tarjetaPrograma ? '' : 'principal grande'}" id="hoy-rapida">${tarjetaPrograma ? 'Preparar esta sesión' : '▶ Preparar sesión'}</button>
+      <div class="fila" style="margin-top:10px">
+        ${ultima ? '<button class="boton peq" id="repetir-ultima">↺ Repetir la última</button>' : ''}
+        <button class="boton peq" id="cambiar-prefs">Cambiar preferencias</button>
+      </div>
+      ${ultima ? `<p style="color:var(--suave);font-size:.9rem;margin:8px 0 0">Última: ${esc(resumenPrefs(ultima.prefs))}, ${new Date(ultima.fecha).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' })}.</p>` : ''}
+    </section>
+    <h2 style="margin-top:22px">Programas de varias semanas</h2>
+    <p style="color:var(--suave)">Un plan con días que vas marcando. Cada día sube un poco y tus valoraciones ajustan el siguiente.</p>
+    ${PROGRAMAS.map((pr) => `<div class="tarjeta programa">
+      <h3>${esc(pr.nombre)}</h3>
+      <p class="meta-prog">${pr.semanas} semanas · ${pr.diasSemana} días por semana · ${esc([...new Set(pr.dias.map((x) => MODALIDADES[x.modalidad].nombre))].join(' y '))}</p>
+      <p>${esc(pr.desc)}</p>
+      ${prog?.id === pr.id && !d?.terminado ? '<span class="etiqueta">En curso</span>' : `<button class="boton peq" data-prog="${pr.id}">Empezar programa</button>`}
+    </div>`).join('')}
+  `;
+  pintarAvisoFoto(prog, h);
+  app.onclick = (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    if (b.id === 'hoy-rapida') return prepararSesion();
+    if (b.id === 'cambiar-prefs') return ir('preferencias');
+    if (b.id === 'repetir-ultima') { estado.sesion = crearSesion(ultima.prefs, h); return ir('previa'); }
+    if (b.id === 'hoy-programa') {
+      estado.sesion = crearSesion(prefsDelDia(prog, p), h);
+      estado.sesion.programa = { id: prog.id, dia: d.indice, inicio: prog.inicio };
+      return ir('previa');
+    }
+    if (b.id === 'dejar-programa') {
+      if (d?.terminado) { almacen.guardarPrograma(null); return renderInicio(); }
+      return abrirHoja(`<div class="cab"><h2>¿Dejar el programa?</h2></div><p>Tus sesiones y fotos se conservan. Podrás empezar este u otro programa cuando quieras.</p>
+        <div class="fila"><button class="boton" data-accion="no">Seguir con él</button><button class="boton principal" data-accion="si">Dejarlo</button></div>`, {
+        no: cerrarHoja, si: () => { almacen.guardarPrograma(null); cerrarHoja(); renderInicio(); },
+      });
+    }
+    if (b.dataset.prog) return empezarPrograma(b.dataset.prog);
+  };
+}
+
+function empezarPrograma(id) {
+  const pr = PROGRAMA_POR_ID[id];
+  const actual = almacen.programa();
+  const reemplaza = actual && diaActual(actual) && !diaActual(actual).terminado;
+  abrirHoja(`<div class="cab"><h2>${esc(pr.nombre)}</h2><button class="boton peq" data-accion="cerrar" aria-label="Cerrar">✕</button></div>
+    <p>${esc(pr.desc)}</p>
+    <p><b>${pr.dias.length} días</b> en ${pr.semanas} semanas (${pr.diasSemana} por semana). Empieza en nivel ${esc(NIVELES[estado.prefs.nivel].toLowerCase())}; se usa tu material${estado.prefs.sinSaltos ? ' y siempre sin saltos' : ''}.</p>
+    ${reemplaza ? `<div class="mensaje">Ahora sigues «${esc(PROGRAMA_POR_ID[actual.id].nombre)}». Si empiezas este, dejarás aquel (tus sesiones se conservan).</div>` : ''}
+    <button class="boton principal grande" data-accion="empezar">Empezar programa</button>`, {
+    cerrar: cerrarHoja,
+    empezar: () => {
+      const nuevo = { id, inicio: new Date().toISOString(), nivelBase: estado.prefs.nivel, hechos: [] };
+      almacen.guardarPrograma(nuevo);
+      ofrecerFoto(nuevo, 'inicio');
+    },
+  });
+}
+
+// Hoja para hacer o elegir una foto de progreso. Se guarda solo en este móvil.
+function ofrecerFoto(prog, tipo) {
+  const inicio = tipo === 'inicio';
+  abrirHoja(`<div class="cab"><h2>${inicio ? '¿Una foto de inicio?' : 'Foto de la semana'}</h2></div>
+    <p>${inicio ? 'Si quieres ver tu progreso, hazte una foto hoy. Cada semana que entrenes te propondremos otra para compararlas.' : 'Ha pasado una semana y has entrenado: hazte otra foto para comparar con la anterior.'}</p>
+    <p style="color:var(--suave);font-size:.95rem">🔒 La foto se queda solo en este móvil. No se sube a ningún sitio y puedes borrarla cuando quieras.</p>
+    <p style="color:var(--suave);font-size:.95rem">Para comparar mejor: mismo sitio, misma luz y misma postura.</p>
+    <label class="boton principal grande" for="foto-input" tabindex="0">📷 Hacer o elegir foto</label>
+    <input type="file" id="foto-input" accept="image/*" class="oculto-sr">
+    <button class="boton grande" data-accion="no" style="margin-top:10px">${inicio ? 'Ahora no' : 'Esta semana no'}</button>`, {
+    no: () => {
+      cerrarHoja();
+      if (!inicio) { prog.fotoPospuesta = new Date().toISOString(); almacen.guardarPrograma(prog); }
+      ir('inicio');
+    },
+  });
+  hoja.querySelector('#foto-input').onchange = async (e) => {
+    const f = e.target.files?.[0];
+    if (!f) return;
+    try {
+      const blob = await comprimir(f);
+      const semana = Math.floor((Date.now() - new Date(prog.inicio)) / (7 * 86400000));
+      await fotos.guardar(blob, { programa: prog.id, inicioPrograma: prog.inicio, semana, tipo });
+      mostrarToast('Foto guardada en este móvil');
+    } catch {
+      mostrarToast('No se pudo guardar la foto');
+    }
+    cerrarHoja();
+    ir('inicio');
+  };
+}
+
+async function pintarAvisoFoto(prog, h) {
+  const cont = document.getElementById('aviso-foto');
+  if (!cont || !prog) return;
+  const lista = await fotos.listar();
+  const pospuesta = prog.fotoPospuesta && Date.now() - new Date(prog.fotoPospuesta) < 3 * 86400000;
+  if (!tocaFotoSemanal(lista, prog, h) || pospuesta) return;
+  if (!document.body.contains(cont)) return;
+  cont.innerHTML = `<div class="mensaje info"><b>Foto de la semana.</b> Ha pasado una semana desde tu última foto y has entrenado. ¿Te haces otra para comparar?<br><button class="boton peq" id="foto-semana">📷 Hacer foto</button></div>`;
+  cont.querySelector('#foto-semana').onclick = () => ofrecerFoto(prog, 'semanal');
 }
 
 function prepararSesion() {
@@ -231,6 +396,7 @@ function renderPrevia() {
   const mal = p.modalidad === 'malabares';
   const mat = s.objeto ? s.objeto : s.material.length ? s.material.map((m) => MATERIALES[m]).join(', ') : 'Nada: solo tu cuerpo';
   app.innerHTML = `
+    ${s.programa ? `<p class="sobre">${esc(PROGRAMA_POR_ID[s.programa.id]?.nombre || '')} · día ${s.programa.dia + 1}</p>` : ''}
     <h1>Tu sesión</h1>
     <p>${esc(MODALIDADES[p.modalidad].nombre)} · ${mal ? `${esc(OBJETOS[p.objeto].nombre)} · ${esc(OBJETOS[p.objeto].estilos[p.estilo])}` : esc(OBJETIVOS[p.objetivo])} · ${esc(NIVELES[p.nivel])}${p.sinSaltos && !mal ? ' · sin saltos' : ''}</p>
     <div class="resumen">
@@ -263,7 +429,7 @@ function renderPrevia() {
   app.onclick = (e) => {
     const b = e.target.closest('button');
     if (!b) return;
-    if (b.id === 'otra') { estado.sesion = crearSesion(estado.prefs, almacen.historial(), Date.now() + 1); return renderPrevia(); }
+    if (b.id === 'otra') { const prog = s.programa; estado.sesion = crearSesion(s.prefs, almacen.historial(), Date.now() + 1); estado.sesion.programa = prog; return renderPrevia(); }
     if (b.id === 'empezar') return iniciarSesion();
     if (b.dataset.ver) { const [bi, ii] = b.dataset.ver.split(':').map(Number); const it = s.bloques[bi].items[ii]; return verFicha(it.id, it); }
     if (b.dataset.cambiar) { const [bi, ii] = b.dataset.cambiar.split(':').map(Number); return elegirAlternativa(bi, ii, renderPrevia); }
@@ -644,8 +810,10 @@ function renderFinal() {
     if (b.dataset.val) { r.valoracion = b.dataset.val; return renderFinal(); }
     if (b.id === 'guardar') {
       const items = s.bloques.flatMap((bl, bi) => bl.items.map((it, ii) => ({ ...it, bloque: bl.tipo, registro: r.registros[`${bi}:${ii}`] || [] })));
+      const idSesion = `s${Date.now().toString(36)}`;
       const ok = almacen.guardarSesion({
-        id: `s${Date.now().toString(36)}`,
+        id: idSesion,
+        programa: s.programa ? { id: s.programa.id, dia: s.programa.dia } : undefined,
         fecha: r.inicio,
         prefs: s.prefs,
         minutos: Math.round(r.activoMs / 60000),
@@ -654,6 +822,16 @@ function renderFinal() {
         items,
       });
       estado.run = null;
+      if (ok && s.programa) {
+        const prog = almacen.programa();
+        if (prog && prog.id === s.programa.id && prog.inicio === s.programa.inicio && prog.hechos.length === s.programa.dia) {
+          prog.hechos.push({ dia: s.programa.dia, fecha: new Date().toISOString(), sesion: idSesion });
+          almacen.guardarPrograma(prog);
+          const P = PROGRAMA_POR_ID[prog.id];
+          mostrarToast(prog.hechos.length >= P.dias.length ? `¡Programa completado! ${P.dias.length} de ${P.dias.length} días` : `Día ${prog.hechos.length} de ${P.dias.length} completado`);
+          return ir('inicio');
+        }
+      }
       mostrarToast(ok ? 'Sesión guardada en este dispositivo' : 'No se pudo guardar (almacenamiento no disponible)');
       return ir('historial');
     }
@@ -661,7 +839,63 @@ function renderFinal() {
   };
 }
 
-// ───────────── HISTORIAL ─────────────
+// ───────────── fotos de progreso ─────────────
+let urlsFotos = [];
+const soltarUrls = () => { urlsFotos.forEach((u) => URL.revokeObjectURL(u)); urlsFotos = []; };
+const urlDe = (f) => { const u = URL.createObjectURL(f.blob); urlsFotos.push(u); return u; };
+const fechaCorta = (iso) => new Date(iso).toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' });
+
+async function pintarFotos() {
+  const cont = document.getElementById('fotos');
+  if (!cont) return;
+  soltarUrls();
+  const lista = await fotos.listar();
+  if (!document.body.contains(cont)) return;
+  const h = almacen.historial();
+  const sel = estado.comparar || {};
+  let a = lista.find((f) => f.id === sel.a) || lista[0];
+  let b = lista.find((f) => f.id === sel.b) || lista[lista.length - 1];
+  if (a && b && a.fecha > b.fecha) [a, b] = [b, a];
+  const entre = a && b ? h.filter((s) => s.fecha > a.fecha && s.fecha <= b.fecha).length : 0;
+  const semanas = a && b ? Math.round((new Date(b.fecha) - new Date(a.fecha)) / (7 * 86400000)) : 0;
+  const opciones = (marcada) => lista.map((f) => `<option value="${f.id}" ${f.id === marcada?.id ? 'selected' : ''}>${esc(fechaCorta(f.fecha))}${f.tipo === 'inicio' ? ' (inicio)' : ''}</option>`).join('');
+  cont.innerHTML = `
+    <h2>Fotos de progreso</h2>
+    <p style="color:var(--suave);font-size:.95rem">🔒 Se guardan solo en este móvil y no se suben a ningún sitio.</p>
+    ${lista.length >= 2 ? `<div class="comparar">
+      <figure><img src="${urlDe(a)}" alt="Foto del ${esc(fechaCorta(a.fecha))}"><figcaption><select id="cmp-a" aria-label="Foto de antes">${opciones(a)}</select></figcaption></figure>
+      <figure><img src="${urlDe(b)}" alt="Foto del ${esc(fechaCorta(b.fecha))}"><figcaption><select id="cmp-b" aria-label="Foto de ahora">${opciones(b)}</select></figcaption></figure>
+    </div>
+    <p style="text-align:center"><b>${semanas === 1 ? '1 semana' : `${semanas} semanas`}</b> y <b>${entre} ${entre === 1 ? 'sesión' : 'sesiones'}</b> entre una foto y otra.</p>` : lista.length === 1 ? '<p>Tienes una foto. Cuando tengas otra podrás compararlas aquí, una al lado de la otra.</p>' : '<p>Aún no hay fotos. Al empezar un programa te propondremos una foto de inicio, y otra cada semana que entrenes.</p>'}
+    ${lista.length ? `<div class="miniaturas">${lista.map((f) => `<button class="mini-foto" data-foto="${f.id}" aria-label="Ver foto del ${esc(fechaCorta(f.fecha))}"><img src="${urlDe(f)}" alt=""><span>${esc(fechaCorta(f.fecha))}</span></button>`).join('')}</div>` : ''}
+    <label class="boton peq" for="foto-suelta" tabindex="0" style="margin-top:10px">📷 Añadir foto</label>
+    <input type="file" id="foto-suelta" accept="image/*" class="oculto-sr">`;
+  cont.querySelectorAll('select').forEach((s) => { s.onchange = () => { estado.comparar = { a: cont.querySelector('#cmp-a').value, b: cont.querySelector('#cmp-b').value }; pintarFotos(); }; });
+  cont.querySelector('#foto-suelta').onchange = async (e) => {
+    const f = e.target.files?.[0];
+    if (!f) return;
+    const prog = almacen.programa();
+    try {
+      await fotos.guardar(await comprimir(f), prog ? { programa: prog.id, inicioPrograma: prog.inicio, tipo: 'suelta' } : { tipo: 'suelta' });
+      estado.comparar = null;
+      mostrarToast('Foto guardada en este móvil');
+    } catch { mostrarToast('No se pudo guardar la foto'); }
+    pintarFotos();
+  };
+  cont.onclick = (e) => {
+    const bt = e.target.closest('[data-foto]');
+    if (!bt) return;
+    const f = lista.find((x) => x.id === bt.dataset.foto);
+    abrirHoja(`<div class="cab"><h2>${esc(fechaCorta(f.fecha))}</h2><button class="boton peq" data-accion="cerrar" aria-label="Cerrar">✕</button></div>
+      <img class="foto-grande" src="${urlDe(f)}" alt="Foto de progreso">
+      <button class="boton grande" data-accion="borrar" style="margin-top:12px">Borrar esta foto</button>`, {
+      cerrar: cerrarHoja,
+      borrar: async () => { await fotos.borrar(f.id); estado.comparar = null; cerrarHoja(); mostrarToast('Foto borrada'); pintarFotos(); },
+    });
+  };
+}
+
+// ───────────── PROGRESO (historial) ─────────────
 function inicioSemana(d) {
   const x = new Date(d);
   const dia = (x.getDay() + 6) % 7;
@@ -694,7 +928,7 @@ function renderHistorial() {
   }
   const nombreMes = mes.toLocaleDateString('es-ES', { month: 'long', year: 'numeric' });
   app.innerHTML = `
-    <h1>Historial</h1>
+    <h1>Progreso</h1>
     <h2>Esta semana</h2>
     <div class="resumen">
       <div class="dato"><b>${dias}</b><span>${dias === 1 ? 'día activo' : 'días activos'}</span></div>
@@ -705,12 +939,16 @@ function renderHistorial() {
       <div class="mes-nav"><button class="boton peq" data-mes="-1" aria-label="Mes anterior">‹</button><b style="text-transform:capitalize">${esc(nombreMes)}</b><button class="boton peq" data-mes="1" aria-label="Mes siguiente">›</button></div>
       <div class="calendario">${['L', 'M', 'X', 'J', 'V', 'S', 'D'].map((d) => `<span class="dsem">${d}</span>`).join('')}${celdas.join('')}</div>
     </div>
+    <section id="fotos" class="tarjeta"></section>
     <h2>Sesiones</h2>
     ${h.length ? `<ul class="lista-hist">${h.slice().reverse().slice(0, 60).map((s) => `<li><div><b>${esc(MODALIDADES[s.prefs.modalidad]?.nombre || s.prefs.modalidad)}</b> · ${esc(OBJETIVOS[s.prefs.objetivo] || '')}
       <small>${new Date(s.fecha).toLocaleString('es-ES', { dateStyle: 'medium', timeStyle: 'short' })} · ${mmss(s.segundos ?? s.minutos * 60)}${s.valoracion ? ' · ' + { facil: 'fácil', justa: 'justa', dura: 'dura' }[s.valoracion] : ''}</small></div>
       <button class="boton peq" data-borrar="${s.id}" aria-label="Borrar sesión">Borrar</button></li>`).join('')}</ul>` : '<p style="color:var(--suave)">Todavía no hay sesiones guardadas.</p>'}
     <h2 style="margin-top:20px">Copia de seguridad</h2>
     <p style="color:var(--suave)">Tu historial solo está en este dispositivo. Descarga una copia para no perderlo o pasarlo a otro móvil.</p>
+    <button type="button" class="interruptor" role="switch" id="con-fotos" aria-checked="${!!estado.copiaConFotos}">
+      <span>Incluir mis fotos en la copia<small>El archivo será más grande. Guárdalo en un sitio privado.</small></span><span class="pista"></span></button>
+    <div style="height:10px"></div>
     <div class="fila"><button class="boton" id="exportar">Exportar historial</button>
       <label class="boton" for="importar" tabindex="0">Importar copia</label></div>
     <input type="file" id="importar" accept="application/json,.json" class="oculto-sr">
@@ -727,22 +965,26 @@ function renderHistorial() {
       });
       return;
     }
-    if (b.id === 'exportar') {
-      const blob = new Blob([almacen.exportar()], { type: 'application/json' });
+    if (b.id === 'con-fotos') { estado.copiaConFotos = !estado.copiaConFotos; b.setAttribute('aria-checked', String(estado.copiaConFotos)); return; }
+    if (b.id === 'exportar') return (async () => {
+      const blob = new Blob([almacen.exportar(estado.copiaConFotos ? await fotos.exportar() : null)], { type: 'application/json' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
       a.download = `entrena-en-casa-${new Date().toISOString().slice(0, 10)}.json`;
       document.body.appendChild(a);
       a.click();
       setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
-    }
+    })();
   };
+  pintarFotos();
   document.getElementById('importar').onchange = async (e) => {
     const f = e.target.files?.[0];
     if (!f) return;
     try {
-      const n = almacen.importar(await f.text());
-      mostrarToast(n ? `Importadas ${n} sesiones` : 'No había sesiones nuevas');
+      const texto = await f.text();
+      const n = almacen.importar(texto);
+      const nf = await fotos.importar(JSON.parse(texto).fotos || []);
+      mostrarToast(n || nf ? `Importadas ${n} sesiones${nf ? ` y ${nf} fotos` : ''}` : 'No había nada nuevo');
     } catch (err) {
       mostrarToast(err.message || 'No se pudo leer el archivo');
     }
@@ -776,7 +1018,7 @@ function renderAjustes() {
       <p style="color:var(--suave);font-size:.9rem">Esta app no sustituye el consejo de un profesional sanitario. Si tienes una lesión, embarazo o una condición médica, consulta antes de empezar.</p>
     </div>
     <div class="grupo"><h2>Datos</h2>
-      <p>Tus preferencias e historial se guardan solo en este dispositivo. Sin registro, sin anuncios.</p>
+      <p>Tus preferencias, tu historial y tus fotos se guardan solo en este dispositivo. Sin registro, sin anuncios.</p>
       <button class="boton" id="borrar-todo">Borrar todos mis datos</button>
     </div>`;
   app.onclick = (e) => {
@@ -789,10 +1031,10 @@ function renderAjustes() {
       return;
     } else if (b.id === 'instalar') { window.__instalar?.prompt(); return; }
     else if (b.id === 'borrar-todo') {
-      abrirHoja(`<div class="cab"><h2>¿Borrar todos tus datos?</h2></div><p>Se borrarán tus preferencias y tu historial de este dispositivo. No se puede deshacer.</p>
+      abrirHoja(`<div class="cab"><h2>¿Borrar todos tus datos?</h2></div><p>Se borrarán tus preferencias, tu historial, tu programa y tus fotos de este dispositivo. No se puede deshacer.</p>
         <div class="fila"><button class="boton" data-accion="no">Cancelar</button><button class="boton principal" data-accion="si">Borrar todo</button></div>`, {
         no: cerrarHoja,
-        si: () => { almacen.borrarTodo(); estado.prefs = almacen.prefs(); estado.ajustes = almacen.ajustes(); cerrarHoja(); mostrarToast('Datos borrados'); renderAjustes(); },
+        si: () => { almacen.borrarTodo(); fotos.borrarTodas(); estado.prefs = almacen.prefs(); estado.ajustes = almacen.ajustes(); cerrarHoja(); mostrarToast('Datos borrados'); renderAjustes(); },
       });
       return;
     } else return;
@@ -804,12 +1046,13 @@ function renderAjustes() {
 // ───────────── render ─────────────
 function render() {
   limpiarDemos();
+  soltarUrls();
   document.body.classList.toggle('en-sesion', estado.vista === 'sesion');
   document.querySelectorAll('.nav [data-ir]').forEach((b) => {
-    const activo = b.dataset.ir === estado.vista || (b.dataset.ir === 'inicio' && ['previa', 'final'].includes(estado.vista));
+    const activo = b.dataset.ir === estado.vista || (b.dataset.ir === 'inicio' && ['previa', 'final', 'preferencias'].includes(estado.vista));
     if (activo) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
   });
-  ({ inicio: renderInicio, previa: renderPrevia, sesion: renderSesion, final: renderFinal, historial: renderHistorial, ajustes: renderAjustes }[estado.vista] || renderInicio)();
+  ({ inicio: renderInicio, preferencias: renderPreferencias, previa: renderPrevia, sesion: renderSesion, final: renderFinal, historial: renderHistorial, ajustes: renderAjustes }[estado.vista] || renderInicio)();
 }
 
 window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); window.__instalar = e; });

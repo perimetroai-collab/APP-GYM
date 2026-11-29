@@ -36,8 +36,8 @@ export function resolver(pose) {
   return r;
 }
 
-const CAMPOS = ['t', 'n', 'c', 'a1u', 'a1f', 'a2u', 'a2f', 'l1t', 'l1s', 'l2t', 'l2s', 'p1', 'p2', 'aire', 'ox', 'oy', 'hx', 'sx'];
-const DEF = { t: -90, n: 0, c: 0, a1u: 90, a1f: 90, a2u: 90, a2f: 90, l1t: 90, l1s: 90, l2t: 90, l2s: 90, p1: -90, p2: -90, aire: 0, ox: 0, oy: 0, hx: 0, sx: 0 };
+const CAMPOS = ['t', 'n', 'c', 'a1u', 'a1f', 'a2u', 'a2f', 'l1t', 'l1s', 'l2t', 'l2s', 'p1', 'p2', 'aire', 'ox', 'oy', 'hx', 'sx', 'giro'];
+const DEF = { giro: 0, t: -90, n: 0, c: 0, a1u: 90, a1f: 90, a2u: 90, a2f: 90, l1t: 90, l1s: 90, l2t: 90, l2s: 90, p1: -90, p2: -90, aire: 0, ox: 0, oy: 0, hx: 0, sx: 0 };
 
 function lerpAng(a, b, k) {
   let d = ((b - a + 540) % 360) - 180;
@@ -49,7 +49,7 @@ export function mezclar(a, b, k) {
   for (const c of CAMPOS) {
     const va = a[c] ?? DEF[c];
     const vb = b[c] ?? DEF[c];
-    r[c] = ['aire', 'ox', 'oy', 'hx', 'sx'].includes(c) ? va + (vb - va) * k : lerpAng(va, vb, k);
+    r[c] = ['aire', 'ox', 'oy', 'hx', 'sx', 'giro'].includes(c) ? va + (vb - va) * k : lerpAng(va, vb, k);
   }
   return r;
 }
@@ -64,13 +64,16 @@ export function puntos(poseIn) {
   const cuello = mas(hombro, q.t + q.n, L.cuello);
   const cabeza = mas(cuello, q.t + q.n, L.cabeza);
   const hx = frente ? 9 + q.hx : 0;
-  const sx = frente ? 15 + q.sx : 0;
+  // giro del tronco en vista frontal: los hombros se estrechan y se desplazan hacia el lado que gira
+  const g = frente ? rad(q.giro) : 0;
+  const sx = frente ? (15 + q.sx) * Math.cos(g) : 0;
   // en vista frontal el lado 1 queda a la izquierda de la pantalla
   const perp = q.t - 90;
   const cad1 = mas(cadera, perp, hx);
   const cad2 = mas(cadera, perp, -hx);
-  const hom1 = mas(hombro, perp, sx);
-  const hom2 = mas(hombro, perp, -sx);
+  const hombroG = frente ? mas(hombro, perp, -Math.sin(g) * 5) : hombro;
+  const hom1 = mas(hombroG, perp, sx);
+  const hom2 = mas(hombroG, perp, -sx);
   const rod1 = mas(cad1, q.l1t, L.muslo);
   const tob1 = mas(rod1, q.l1s, L.pierna);
   const pun1 = mas(tob1, frente ? 90 : q.l1s + q.p1, frente ? 4 : L.pie);
@@ -81,7 +84,7 @@ export function puntos(poseIn) {
   const man1 = mas(cod1, q.a1f, L.antebrazo);
   const cod2 = mas(hom2, q.a2u, L.brazo);
   const man2 = mas(cod2, q.a2f, L.antebrazo);
-  return { cadera, hombro, cuello, cabeza, cad1, cad2, hom1, hom2, rod1, tob1, pun1, rod2, tob2, pun2, cod1, man1, cod2, man2, frente };
+  return { cadera, hombro, cuello, cabeza, cad1, cad2, hom1, hom2, rod1, tob1, pun1, rod2, tob2, pun2, cod1, man1, cod2, man2, frente, giro: frente ? q.giro : 0 };
 }
 
 // Coloca la figura en la escena: el punto de anclaje queda fijo en x

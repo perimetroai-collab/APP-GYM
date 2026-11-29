@@ -1,5 +1,5 @@
 // Guardado local en el dispositivo (localStorage), siempre con try/catch.
-const K = { prefs: 'eec.prefs', hist: 'eec.historial', ajustes: 'eec.ajustes', curso: 'eec.enCurso' };
+const K = { prefs: 'eec.prefs', hist: 'eec.historial', ajustes: 'eec.ajustes', curso: 'eec.enCurso', prog: 'eec.programa' };
 
 function leer(k, def) {
   try {
@@ -26,6 +26,10 @@ export const AJUSTES_DEF = { entrenador: 'energia', voz: true };
 
 export const almacen = {
   prefs: () => ({ ...PREFS_DEF, ...leer(K.prefs, {}) }),
+  // true cuando ya elegiste tus preferencias alguna vez (el inicio deja de ser un formulario)
+  configurado: () => !!leer(K.prefs, null),
+  programa: () => leer(K.prog, null),
+  guardarPrograma: (p) => (p ? escribir(K.prog, p) : (() => { try { localStorage.removeItem(K.prog); } catch { /* nada */ } return true; })()),
   guardarPrefs: (p) => escribir(K.prefs, p),
   ajustes: () => ({ ...AJUSTES_DEF, ...leer(K.ajustes, {}) }),
   guardarAjustes: (a) => escribir(K.ajustes, a),
@@ -39,8 +43,10 @@ export const almacen = {
   borrarSesion(id) {
     escribir(K.hist, leer(K.hist, []).filter((x) => x.id !== id));
   },
-  exportar() {
-    return JSON.stringify({ app: 'entrena-en-casa', version: 1, exportado: new Date().toISOString(), prefs: leer(K.prefs, {}), ajustes: leer(K.ajustes, {}), historial: leer(K.hist, []) }, null, 2);
+  exportar(fotos = null) {
+    const d = { app: 'entrena-en-casa', version: 2, exportado: new Date().toISOString(), prefs: leer(K.prefs, {}), ajustes: leer(K.ajustes, {}), historial: leer(K.hist, []), programa: leer(K.prog, null) };
+    if (fotos) d.fotos = fotos;
+    return JSON.stringify(d);
   },
   // Fusiona sin duplicar sesiones (por id). Devuelve cuántas se añadieron.
   importar(texto) {
@@ -52,6 +58,7 @@ export const almacen = {
     const todo = [...h, ...nuevas].sort((a, b) => a.fecha.localeCompare(b.fecha));
     escribir(K.hist, todo);
     if (d.prefs && !localStorage.getItem(K.prefs)) escribir(K.prefs, d.prefs);
+    if (d.programa && !localStorage.getItem(K.prog)) escribir(K.prog, d.programa);
     return nuevas.length;
   },
   borrarTodo() {

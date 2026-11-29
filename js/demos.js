@@ -50,10 +50,11 @@ export const DEMOS = {
     k(P({ vista: 'cenital', t: 180, l1t: 90, l1s: 0, l2t: 90, l2s: 0, a1u: 0, a1f: 0, a2u: 90, a2f: 90, ancla: 'cadera' }), 1.2, 0, 'Vuelve despacio'),
   ] },
   'rotacion-tronco-pie': { frames: [
-    k(P(FRENTE, { l1t: 100, l2t: 80, mano1: [26, 12, -1], mano2: [-26, 12, 1] }), 0.5, 0.5, 'Brazos cruzados'),
-    k(P(FRENTE, { l1t: 100, l2t: 80, sx: -11, mano1: [18, 12, -1], mano2: [-18, 12, 1] }), 0.9, 0.3, 'Gira el pecho'),
-    k(P(FRENTE, { l1t: 100, l2t: 80, mano1: [26, 12, -1], mano2: [-26, 12, 1] }), 0.9, 0.2, 'Al centro'),
-    k(P(FRENTE, { l1t: 100, l2t: 80, sx: -11, mano1: [18, 12, -1], mano2: [-18, 12, 1] }), 0.9, 0.3, 'Al otro lado'),
+    k(P(FRENTE, { l1t: 100, l2t: 80, mano1: [26, 12, -1], mano2: [-26, 12, 1] }), 0.5, 0.5, 'Brazos cruzados en el pecho'),
+    k(P(FRENTE, { l1t: 100, l2t: 80, giro: 60, mano1: [16, 24, 1], mano2: [-10, 24, -1] }), 1, 0.4, 'Gira el pecho a un lado'),
+    k(P(FRENTE, { l1t: 100, l2t: 80, mano1: [26, 12, -1], mano2: [-26, 12, 1] }), 1, 0.2, 'Al centro'),
+    k(P(FRENTE, { l1t: 100, l2t: 80, giro: -60, mano1: [10, 24, 1], mano2: [-16, 24, -1] }), 1, 0.4, 'Al otro lado; la cadera no gira'),
+    k(P(FRENTE, { l1t: 100, l2t: 80, mano1: [26, 12, -1], mano2: [-26, 12, 1] }), 1, 0.2, ''),
   ] },
   'levantarse-silla': { props: [{ tipo: 'silla', en: 'cadera', lado: 'atras' }], frames: [
     k(P(PIE, { t: -84, pierna1: [44, 42], pierna2: [44, 42], a1u: 80, a1f: 20, a2u: 85, a2f: 25 }), 0.5, 0.7, 'Sentado, pies apoyados'),
