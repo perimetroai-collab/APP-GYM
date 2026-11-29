@@ -1,5 +1,5 @@
 // Service worker: guarda la app para usarla sin conexión.
-const VERSION = 'entrena-v5';
+const VERSION = 'entrena-v6';
 const ARCHIVOS = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css',
   'js/app.js', 'js/motor.js', 'js/ejercicios.js', 'js/fuentes.js', 'js/almacen.js', 'js/entrenador.js',

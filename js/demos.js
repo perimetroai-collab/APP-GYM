@@ -81,7 +81,7 @@ export const DEMOS = {
     k(P(PIE, { ancla: 'cadera', pierna1: [34, 79], pierna2: [34, 79] }), 0.5, 0.6, 'Espalda en la pared'),
     k(P(PIE, { ancla: 'cadera', ox: 0, pierna1: [44, 42], pierna2: [44, 42], a1u: 60, a1f: 60 }), 1.6, 2.5, 'Desliza y aguanta'),
   ] },
-  'elevacion-talones': { frames: [
+  'elevacion-talones': { enfoque: ['rod1', 'tob1', 'pun1', 'rod2', 'pun2'], frames: [
     k(P(PIE), 0.4, 0.5, 'Posición inicial'),
     k(P(PIE, { p1: -40, p2: -40, ancla: 'cadera' }), 0.8, 0.8, 'Sube los talones'),
     k(P(PIE, { ancla: 'cadera' }), 1, 0.3, 'Baja despacio'),
@@ -220,7 +220,7 @@ export const DEMOS = {
     k(P(FRENTE, { aire: 12, l1t: 100, l2t: 80, a1u: -170, a1f: -170, a2u: -10, a2f: -10 }), 0.25, 0, ''),
     k(P(FRENTE, { l1t: 91, l2t: 89 }), 0.25, 0.1, 'Cierra'),
   ] },
-  'sentadilla-salto': { frames: [
+  'sentadilla-salto': { estela: false, frames: [
     k(P(PIE, { a1u: 70, a1f: 70, a2u: 75, a2f: 75 }), 0.4, 0.4, 'Posición inicial'),
     k(P(SENTADILLA, { a1u: 120, a1f: 120, a2u: 120, a2f: 120 }), 0.8, 0.1, 'Baja'),
     k(P(PIE, { ancla: 'pie1', aire: 22, p1: -40, p2: -40, a1u: -100, a1f: -100, a2u: -96, a2f: -96 }), 0.35, 0.05, 'Salta'),
@@ -322,9 +322,9 @@ export const DEMOS = {
     k(P({ ancla: 'rodilla1', t: -90, pierna2: [44, 42], l1t: 100, l1s: 180, p1: 0, mano1: [36, 30, 1], mano2: [36, 30, 1] }), 0.5, 0.6, 'Rodilla de atrás apoyada'),
     k(P({ ancla: 'rodilla1', t: -92, pierna2: [56, 28], l1t: 128, l1s: 180, p1: 0, a1u: -92, a1f: -92, a2u: -88, a2f: -88 }), 1.6, 2.5, 'Baja la cadera, brazos arriba'),
   ] },
-  'pectoral-pared': { props: [{ tipo: 'pared', en: 'man1', dx: -3 }], frames: [
-    k(P(PIE, { a1u: 180, a1f: -90 }), 0.5, 0.6, 'Antebrazo en la pared'),
-    k(P(PIE, { a1u: 186, a1f: -86, pierna1: [22, 82], ox: 8 }), 1.4, 2.5, 'Gira el pecho hacia fuera'),
+  'pectoral-pared': { props: [{ tipo: 'pared', en: 'man1', dx: -3 }], destaca: ['tronco', 'brazo1'], frames: [
+    k(P(FRENTE, { a1u: 180, a1f: -90 }), 0.5, 0.6, 'Antebrazo en la pared, codo a la altura del hombro'),
+    k(P(FRENTE, { a1u: 180, a1f: -90, giro: -45 }), 1.4, 2.5, 'Gira el pecho hacia el otro lado'),
   ] },
   'pectoral-toalla': { props: [{ tipo: 'toalla', de: 'man1', a: 'man2' }], frames: [
     k(P(PIE, { a1u: 112, a1f: 112, a2u: 108, a2f: 108 }), 0.5, 0.6, 'Toalla detrás'),
@@ -344,12 +344,12 @@ export const DEMOS = {
   ] },
   'cuello-lateral': { frames: [
     k(P(FRENTE), 0.5, 0.6, 'Espalda recta'),
-    k(P(FRENTE, { n: -32 }), 1.4, 1.8, 'Oreja hacia el hombro'),
+    k(P(FRENTE, { n: -40 }), 1.4, 1.8, 'Oreja hacia el hombro'),
     k(P(FRENTE), 1.2, 0.3, 'Al centro'),
-    k(P(FRENTE, { n: 32 }), 1.4, 1.8, 'Al otro lado'),
+    k(P(FRENTE, { n: 40 }), 1.4, 1.8, 'Al otro lado'),
   ] },
-  mariposa: { props: ['esterilla'], frames: [
-    k(P({ vista: 'frente', ancla: 'cadera', t: -90, l1t: 205, l1s: 12, l2t: -25, l2s: 168, mano1: [8, 52, 1], mano2: [-8, 52, -1] }), 0.5, 0.6, 'Plantas juntas'),
+  mariposa: { props: ['esterilla'], destaca: ['pierna1', 'pierna2'], frames: [
+    k(P({ vista: 'frente', ancla: 'cadera', t: -90, l1t: 232, l1s: 35, l2t: -52, l2s: 145, mano1: [8, 52, 1], mano2: [-8, 52, -1] }), 0.5, 0.6, 'Plantas juntas, rodillas arriba'),
     k(P({ vista: 'frente', ancla: 'cadera', t: -90, sx: 1, n: 6, l1t: 205, l1s: 12, l2t: -25, l2s: 168, mano1: [8, 50, 1], mano2: [-8, 50, -1] }), 1.6, 2.5, 'Rodillas caen solas'),
   ] },
   'equilibrio-pierna': { frames: [
@@ -382,11 +382,11 @@ export const DEMOS = {
     k(P(PIE, { ancla: 'pie2', a1u: 0, a1f: -20, l1t: 128, l1s: 120 }), 0.9, 0, 'Pierna atrás'),
     k(P(PIE, { ancla: 'pie2', a1u: 0, a1f: -20, l1t: 40, l1s: 50 }), 0.9, 0, ''),
   ] },
-  'circulos-cadera': { frames: [
+  'circulos-cadera': { destaca: ['tronco'], estela: 'cadera', frames: [
     k(P(FRENTE, { l1t: 98, l2t: 82, mano1: [9, 44, 1], mano2: [-9, 44, -1] }), 0.5, 0.5, 'Manos en la cintura'),
-    k(P(FRENTE, { ox: -8, t: -84, l1t: 102, l2t: 86, mano1: [9, 44, 1], mano2: [-9, 44, -1] }), 0.5, 0, 'Círculos con la cadera'),
-    k(P(FRENTE, { aire: -2, t: -90, l1t: 98, l2t: 82, mano1: [9, 44, 1], mano2: [-9, 44, -1] }), 0.5, 0, ''),
-    k(P(FRENTE, { ox: 8, t: -96, l1t: 94, l2t: 78, mano1: [9, 44, 1], mano2: [-9, 44, -1] }), 0.5, 0, ''),
+    k(P(FRENTE, { ox: -14, t: -82, l1t: 104, l2t: 88, mano1: [9, 44, 1], mano2: [-9, 44, -1] }), 0.5, 0, 'Círculos con la cadera'),
+    k(P(FRENTE, { aire: -5, t: -90, l1t: 98, l2t: 82, mano1: [9, 44, 1], mano2: [-9, 44, -1] }), 0.5, 0, ''),
+    k(P(FRENTE, { ox: 14, t: -98, l1t: 92, l2t: 76, mano1: [9, 44, 1], mano2: [-9, 44, -1] }), 0.5, 0, ''),
     k(P(FRENTE, { l1t: 98, l2t: 82, mano1: [9, 44, 1], mano2: [-9, 44, -1] }), 0.5, 0, ''),
   ] },
   gusano: { props: ['esterilla'], frames: [
@@ -401,7 +401,7 @@ export const DEMOS = {
     k(P(PIE, { mano1: [14, 26, 1], mano2: [14, 26, 1] }), 0.5, 0.5, 'Pies abiertos'),
     k(P(PIE, { t: -70, pierna1: [36, 26], pierna2: [36, 26], mano1: [20, 20, 1], mano2: [20, 20, 1] }), 1.6, 2.5, 'Baja y quédate'),
   ] },
-  'zancada-rotacion': { frames: [
+  'zancada-rotacion': { estela: false, frames: [
     k(P(PIE, { ancla: 'pie2' }), 0.4, 0.5, 'De pie'),
     k(P(PIE, { ancla: 'pie2', t: -88, pierna1: [52, 52], pierna2: [-26, 54], p2: -150 }), 1.1, 0.2, 'Zancada adelante'),
     k(P(PIE, { ancla: 'pie2', t: -88, sx: 0, pierna1: [52, 52], pierna2: [-26, 54], p2: -150, a1u: 0, a1f: 0, a2u: 180, a2f: 180 }), 1, 0.8, 'Gira con brazos abiertos'),
@@ -427,7 +427,7 @@ export const DEMOS = {
     k(P({ ancla: 'cadera', ox: -16, t: -170, n: 35, c: 12, pierna1: [-12, -46], pierna2: [-12, -46], p1: -70, p2: -70, mano1: [4, -2, -1], mano2: [4, -2, -1] }), 0.9, 0.2, 'Rueda atrás, espalda redonda'),
     k(P({ ancla: 'cadera', t: -70, n: 25, c: 10, pierna1: [26, -4], pierna2: [26, -4], p1: -70, p2: -70, mano1: [22, 26, -1], mano2: [22, 26, -1] }), 0.9, 0.3, 'Vuelve a sentarte'),
   ] },
-  'plancha-pies-pared': { props: ['esterilla', { tipo: 'pared', en: 'pun1', dx: -2, frame: 2 }], frames: [
+  'plancha-pies-pared': { destaca: ['pierna1', 'pierna2'], props: ['esterilla', { tipo: 'pared', en: 'pun1', dx: -2, frame: 2 }], frames: [
     k({ ...PLANCHA_ALTA, ancla: 'mano1' }, 0.5, 0.5, 'Plancha con pies junto a la pared'),
     k(P({ ancla: 'mano1', t: 40, a1u: 75, a1f: 75, a2u: 75, a2f: 75, l1t: 200, l1s: 200, l2t: 150, l2s: 150, p1: -90, p2: -90 }), 1.2, 0.3, 'Sube un pie'),
     k(P({ ancla: 'mano1', t: 82, a1u: 88, a1f: 88, a2u: 88, a2f: 88, l1t: 180, l1s: 180, l2t: 180, l2s: 180, p1: -90, p2: -90 }), 1.2, 2.5, 'Piernas horizontales, cadera arriba'),
@@ -442,7 +442,7 @@ export const DEMOS = {
     k(P({ ancla: 'mano1', t: 84, a1u: 88, a1f: 88, a2u: 88, a2f: 88, l1t: -150, l1s: 60, l2t: -150, l2s: 60, p1: -90, p2: -90 }), 0.45, 0.2, 'Cadera sobre los hombros'),
     k(P(PIE, { ancla: 'mano1', t: -20, pierna1: [36, 34], pierna2: [36, 34], mano1: [14, 46], mano2: [14, 46] }), 0.45, 0.4, 'Aterriza suave'),
   ] },
-  'salto-extension': { frames: [
+  'salto-extension': { estela: false, frames: [
     k(P(PIE), 0.4, 0.3, 'De pie'),
     k(P(PIE, { t: -66, pierna1: [18, 72], pierna2: [18, 72], a1u: 130, a1f: 130, a2u: 128, a2f: 128 }), 0.6, 0.1, 'Brazos atrás'),
     k(P(PIE, { aire: 24, p1: -40, p2: -40, a1u: -92, a1f: -92, a2u: -90, a2f: -90 }), 0.35, 0.1, 'Salta recto'),
@@ -457,7 +457,7 @@ export const DEMOS = {
     k(P({ ancla: 'pie1', t: 140, n: 30, c: -12, pierna1: [30, 78], pierna2: [30, 78], p1: -90, p2: -90, mano1: [-6, 44], mano2: [-6, 44] }), 1.8, 1.6, 'Empuja y sube'),
     k(P(BOCA_ARRIBA, { ancla: 'pie1', pierna1: [36, 0], pierna2: [36, 0], p1: -60, p2: -60, a1u: -100, a1f: 80, a2u: -100, a2f: 80 }), 1.8, 0.3, 'Baja despacio, nuca primero'),
   ] },
-  'elevaciones-sentado': { props: ['esterilla'], frames: [
+  'elevaciones-sentado': { destaca: ['pierna1', 'pierna2'], props: ['esterilla'], frames: [
     k(P({ ancla: 'cadera', t: -86, l1t: 0, l1s: 0, l2t: 0, l2s: 0, p1: -90, p2: -90, mano1: [20, 54], mano2: [20, 54] }), 0.5, 0.5, 'Sentado alto'),
     k(P({ ancla: 'cadera', t: -86, l1t: -14, l1s: -14, l2t: -14, l2s: -14, p1: -90, p2: -90, mano1: [20, 54], mano2: [20, 54] }), 0.8, 1, 'Sube las piernas'),
     k(P({ ancla: 'cadera', t: -86, l1t: 0, l1s: 0, l2t: 0, l2s: 0, p1: -90, p2: -90, mano1: [20, 54], mano2: [20, 54] }), 1, 0.3, 'Baja despacio'),

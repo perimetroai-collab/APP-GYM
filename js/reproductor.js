@@ -15,17 +15,20 @@ function el(tag, attrs = {}, padre) {
 
 // Ajusta el encuadre para que la figura ocupe el espacio (relación 4:3).
 function encuadrar(svg, colocados, demo) {
-  const pts = colocados.flatMap((q) => [q.cabeza, q.pun1, q.pun2, q.man1, q.man2, q.rod1, q.rod2, q.cadera, q.hombro, q.cod1, q.cod2]);
+  // «enfoque»: encuadra solo una zona (p. ej. los pies en la elevación de talones)
+  const claves = demo.enfoque || ['cabeza', 'pun1', 'pun2', 'man1', 'man2', 'rod1', 'rod2', 'cadera', 'hombro', 'cod1', 'cod2'];
+  const pts = colocados.flatMap((q) => claves.map((k) => q[k]));
   let x1 = Math.min(...pts.map((p) => p.x)) - 22;
   let x2 = Math.max(...pts.map((p) => p.x)) + 22;
-  let y1 = Math.min(...pts.map((p) => p.y)) - 26;
+  let y1 = Math.min(...pts.map((p) => p.y)) - (demo.enfoque ? 10 : 26);
   let y2 = demo.frames[0].p.vista === 'cenital' || demo.frames[0].p.arriba ? Math.max(...pts.map((p) => p.y)) + 22 : SUELO + 12;
   const tienePared = (demo.props || []).some((p) => p.tipo === 'pared' || p.tipo === 'silla');
   if (tienePared) { x1 -= 26; x2 += 26; y1 = Math.min(y1, 60); }
   let w = x2 - x1;
   let h = y2 - y1;
   if (w / h < 4 / 3) { const nw = (h * 4) / 3; x1 -= (nw - w) / 2; w = nw; } else { const nh = (w * 3) / 4; y1 -= nh - h; h = nh; }
-  if (h < 120) { const f = 120 / h; x1 -= (w * f - w) / 2; y1 -= h * f - h; w *= f; h *= f; }
+  const minH = demo.enfoque ? 70 : 120;
+  if (h < minH) { const f = minH / h; x1 -= (w * f - w) / 2; y1 -= h * f - h; w *= f; h *= f; }
   svg.setAttribute('viewBox', `${x1.toFixed(1)} ${y1.toFixed(1)} ${w.toFixed(1)} ${h.toFixed(1)}`);
   return { x1, w, y1 };
 }
@@ -49,7 +52,7 @@ export function duracionCiclo(demo) {
   return demo.frames.reduce((s, f) => s + f.m + f.q, 0);
 }
 
-function dibujarFigura(g, q) {
+function dibujarFigura(g, q, act = {}) {
   g.replaceChildren();
   const cerca = 'var(--figura)';
   const lejosCol = 'var(--figura-lejos)';
@@ -62,24 +65,26 @@ function dibujarFigura(g, q) {
   // grosores con volumen: muslo y brazo más anchos que pierna y antebrazo
   const pierna = (c, r, t, pu, color) => { seg(c, r, color, 11); seg(r, t, color, 8.5); seg(t, pu, color, 6); };
   const brazo = (h, co, m, color) => { seg(h, co, color, 8); seg(co, m, color, 6.5); el('circle', { cx: m.x, cy: m.y, r: 4.2, fill: color }, g); };
+  // la parte del cuerpo que trabaja se pinta en color de acento
+  const col = (parte, base) => (act[parte] ? (base === cerca ? 'var(--activo)' : 'var(--activo-lejos)') : base);
   // lado lejano
-  pierna(q.cad2, q.rod2, q.tob2, q.pun2, lejos);
-  if (brazo2Lejos) brazo(q.hom2, q.cod2, q.man2, q.frente ? lejosCol : lejos);
-  if (brazo1Lejos) brazo(q.hom1, q.cod1, q.man1, lejosCol);
+  pierna(q.cad2, q.rod2, q.tob2, q.pun2, col('pierna2', lejos));
+  if (brazo2Lejos) brazo(q.hom2, q.cod2, q.man2, col('brazo2', q.frente ? lejosCol : lejos));
+  if (brazo1Lejos) brazo(q.hom1, q.cod1, q.man1, col('brazo1', lejosCol));
   // tronco (con curvatura opcional)
   const c = q.curva || 0;
   if (q.frente) {
-    el('polygon', { points: [q.hom1, q.hom2, q.cad2, q.cad1].map((p) => `${p.x},${p.y}`).join(' '), fill: cerca, stroke: cerca, 'stroke-width': 9, 'stroke-linejoin': 'round' }, g);
+    el('polygon', { points: [q.hom1, q.hom2, q.cad2, q.cad1].map((p) => `${p.x},${p.y}`).join(' '), fill: col('tronco', cerca), stroke: col('tronco', cerca), 'stroke-width': 9, 'stroke-linejoin': 'round' }, g);
   } else {
     const mx = (q.cadera.x + q.hombro.x) / 2;
     const my = (q.cadera.y + q.hombro.y) / 2;
     const ang = Math.atan2(q.hombro.y - q.cadera.y, q.hombro.x - q.cadera.x) - Math.PI / 2;
     const cx = mx + Math.cos(ang) * c * 1.6;
     const cy = my + Math.sin(ang) * c * 1.6;
-    el('path', { d: `M${q.cadera.x},${q.cadera.y} Q${cx},${cy} ${q.hombro.x},${q.hombro.y}`, fill: 'none', stroke: cerca, 'stroke-width': 14, 'stroke-linecap': 'round' }, g);
+    el('path', { d: `M${q.cadera.x},${q.cadera.y} Q${cx},${cy} ${q.hombro.x},${q.hombro.y}`, fill: 'none', stroke: col('tronco', cerca), 'stroke-width': 14, 'stroke-linecap': 'round' }, g);
   }
   seg(q.hombro, q.cuello, cerca, 7);
-  el('circle', { cx: q.cabeza.x, cy: q.cabeza.y, r: L.cabeza, fill: cerca }, g);
+  el('circle', { cx: q.cabeza.x, cy: q.cabeza.y, r: L.cabeza, fill: col('cabeza', cerca) }, g);
   if (!q.frente) {
     // marca de la cara: hacia dónde mira
     const dx = q.cabeza.x - q.cuello.x;
@@ -91,15 +96,52 @@ function dibujarFigura(g, q) {
     el('circle', { cx: q.cabeza.x + Math.sin((giro * Math.PI) / 180) * 7, cy: q.cabeza.y + 2, r: 2.6, fill: 'var(--superficie)' }, g);
   }
   // lado cercano
-  pierna(q.cad1, q.rod1, q.tob1, q.pun1, cerca);
-  if (!brazo1Lejos) brazo(q.hom1, q.cod1, q.man1, cerca);
-  if (q.frente && !brazo2Lejos) brazo(q.hom2, q.cod2, q.man2, cerca);
+  pierna(q.cad1, q.rod1, q.tob1, q.pun1, col('pierna1', cerca));
+  if (!brazo1Lejos) brazo(q.hom1, q.cod1, q.man1, col('brazo1', cerca));
+  if (q.frente && !brazo2Lejos) brazo(q.hom2, q.cod2, q.man2, col('brazo2', cerca));
+}
+
+// Qué partes del cuerpo se mueven de verdad (por la variación de sus ángulos a lo largo del ciclo).
+const rango = (vals) => {
+  // rango angular teniendo en cuenta el salto de 360°
+  const r = vals.map((v) => ((v % 360) + 360) % 360);
+  const a = Math.max(...r) - Math.min(...r);
+  const b = Math.max(...r.map((v) => (v + 180) % 360)) - Math.min(...r.map((v) => (v + 180) % 360));
+  return Math.min(a, b);
+};
+export function partesActivas(demo) {
+  if (demo.destaca) return Object.fromEntries(demo.destaca.map((k) => [k, true]));
+  // ángulos relativos de cada articulación: así un cuerpo que se inclina entero no cuenta como movimiento
+  const ps = demo.frames.map((f) => ({ t: -90, giro: 0, c: 0, p1: -90, p2: -90, a1u: 90, a1f: 90, a2u: 90, a2f: 90, l1t: 90, l1s: 90, l2t: 90, l2s: 90, ...f.p }));
+  const r = (fn) => rango(ps.map(fn));
+  const brazo = (u, f) => Math.max(r((p) => p[u] - p.t), r((p) => p[f] - p[u]));
+  const cad1 = r((p) => p.l1t - p.t);
+  const cad2 = r((p) => p.l2t - p.t);
+  const rod1 = r((p) => p.l1s - p.l1t);
+  const rod2 = r((p) => p.l2s - p.l2t);
+  const rangos = {
+    brazo1: brazo('a1u', 'a1f'),
+    brazo2: brazo('a2u', 'a2f'),
+    pierna1: Math.max(cad1, rod1, r((p) => p.p1) * 1.5),
+    pierna2: Math.max(cad2, rod2, r((p) => p.p2) * 1.5),
+    // el tronco trabaja si se curva, gira o se dobla por la cadera sin doblar las rodillas (peso muerto, abdominales)
+    tronco: Math.max(rango(ps.map((p) => p.c)) * 2.5, Math.max(...ps.map((p) => Math.abs(p.giro))) * 1.5,
+      Math.min(cad1, cad2) > 25 && Math.max(rod1, rod2) < Math.min(cad1, cad2) * 0.5 ? Math.min(cad1, cad2) : 0),
+  };
+  const max = Math.max(...Object.values(rangos));
+  const cabeza = rango(ps.map((p) => p.n ?? 0)) > 20;
+  if (max < 12) return cabeza ? { cabeza } : {};
+  let act = Object.fromEntries(Object.entries(rangos).map(([k, v]) => [k, v >= Math.max(18, max * 0.45)]));
+  if (Object.values(act).every(Boolean)) act = Object.fromEntries(Object.entries(rangos).map(([k, v]) => [k, v >= max * 0.75]));
+  act.cabeza = cabeza && !act.tronco;
+  return act;
 }
 
 // Recorrido del punto que más se mueve (mano, pie, cabeza…): se dibuja como una
 // estela discontinua con flecha para que se entienda el movimiento sin sonido.
 const PUNTOS_ESTELA = ['man1', 'man2', 'pun1', 'pun2', 'rod1', 'rod2', 'cabeza', 'cadera'];
 function calcularEstela(demo, x0) {
+  if (demo.estela === false) return null;
   const total = duracionCiclo(demo);
   const N = 72;
   const muestras = [];
@@ -108,7 +150,14 @@ function calcularEstela(demo, x0) {
     muestras.push(colocar(pose, x0));
   }
   let mejor = null;
-  for (const k of PUNTOS_ESTELA) {
+  const act = partesActivas(demo);
+  const cand = [];
+  if (act.brazo1) cand.push('man1');
+  if (act.brazo2) cand.push('man2');
+  if (act.pierna1) cand.push('pun1', 'rod1');
+  if (act.pierna2) cand.push('pun2', 'rod2');
+  if (act.tronco && !cand.length) cand.push('cabeza', 'cadera');
+  for (const k of demo.estela ? [demo.estela] : cand.length ? cand : PUNTOS_ESTELA) {
     let len = 0;
     for (let i = 1; i < muestras.length; i++) len += Math.hypot(muestras[i][k].x - muestras[i - 1][k].x, muestras[i][k].y - muestras[i - 1][k].y);
     // se prefieren manos y pies a cabeza o cadera, que se mueven «arrastrados»
@@ -116,6 +165,13 @@ function calcularEstela(demo, x0) {
     if (!mejor || len * peso > mejor.len) mejor = { k, len: len * peso };
   }
   if (!mejor || mejor.len < 30) return null;
+  // solo si el recorrido es sencillo (ida y vuelta o un arco); en movimientos de todo el cuerpo confunde
+  const ptsM = muestras.map((m) => m[mejor.k]);
+  const desp = Math.max(...ptsM.map((q) => Math.hypot(q.x - ptsM[0].x, q.y - ptsM[0].y)));
+  const lenReal = ptsM.reduce((t, q, i) => (i ? t + Math.hypot(q.x - ptsM[i - 1].x, q.y - ptsM[i - 1].y) : 0), 0);
+  if (desp < 12 || lenReal / (2 * desp) > 1.9) return null;
+  // si todo el cuerpo cambia de orientación (burpee, saltos), la estela confunde más que ayuda
+  if (rango(demo.frames.map((f) => f.p.t ?? -90)) > 60) return null;
   const f = demo.frames;
   const llegada = f.length > 1 ? f[0].m + f[0].q + f[1].m : total / 2;
   const flecha = Math.min(N, Math.max(3, Math.round((llegada / total) * N)));
@@ -250,6 +306,8 @@ export function montarDemo(cont, id, { mini = false, controles = true } = {}) {
   const colocados = demo.frames.map((f) => colocar(f.p, x0));
   const enc = encuadrar(svg, colocados, demo);
   pintarSuelo(gSuelo, enc, demo);
+  const act = partesActivas(demo);
+  const pasos = demo.frames.filter((f) => f.txt).map((f) => f.txt);
   const estela = mini ? null : calcularEstela(demo, x0);
   const gEstela = el('g', {}, svg);
   svg.insertBefore(gEstela, gFig);
@@ -269,7 +327,7 @@ export function montarDemo(cont, id, { mini = false, controles = true } = {}) {
     const { pose, txt } = poseEn(demo, t);
     const q = colocar(pose, x0);
     q.curva = pose.c;
-    dibujarFigura(gFig, q);
+    dibujarFigura(gFig, q, act);
     dibujarProps(gFijo, gMovil, demo, colocados, q);
     if (conGiro && !mini) dibujarGiroArriba(gGiro, enc, pose.giro || 0);
     if (estela) {
@@ -277,7 +335,13 @@ export function montarDemo(cont, id, { mini = false, controles = true } = {}) {
       const pt = q[estela.clave];
       el('circle', { cx: pt.x, cy: pt.y, r: 6.5, fill: 'none', stroke: 'var(--acento)', 'stroke-width': 3 }, gPunto);
     }
-    if (cap && txt && txt !== ultimoTxt) { cap.textContent = txt; ultimoTxt = txt; }
+    if (cap && txt && txt !== ultimoTxt) {
+      const n = pasos.indexOf(txt) + 1;
+      cap.innerHTML = '';
+      if (pasos.length > 1 && n > 0) { const b = document.createElement('b'); b.textContent = `${n}/${pasos.length}`; cap.append(b, ' '); }
+      cap.append(txt);
+      ultimoTxt = txt;
+    }
   }
   function bucle(now) {
     if (!pausado) pintar((now - t0) / 1000);
@@ -288,7 +352,7 @@ export function montarDemo(cont, id, { mini = false, controles = true } = {}) {
     const f = demo.frames[Math.min(1, demo.frames.length - 1)];
     const q = colocar(f.p, x0);
     q.curva = f.p.c;
-    dibujarFigura(gFig, q);
+    dibujarFigura(gFig, q, act);
     dibujarProps(gFijo, gMovil, demo, colocados, q);
   } else {
     pintar(0);
@@ -354,11 +418,12 @@ export function pintarFotograma(cont, id, idx) {
   const colocados = demo.frames.map((f) => colocar(f.p, x0));
   const enc = encuadrar(svg, colocados, demo);
   pintarSuelo(gSuelo, enc, demo);
+  const act = partesActivas(demo);
   const est = calcularEstela(demo, x0);
   if (est) dibujarEstela(gSuelo, est);
   if (demo.frames.some((f) => f.p.giro)) dibujarGiroArriba(el('g', {}, svg), enc, demo.frames[idx].p.giro || 0);
   const q = colocados[idx];
   q.curva = demo.frames[idx].p.c;
-  dibujarFigura(gFig, q);
+  dibujarFigura(gFig, q, act);
   dibujarProps(gFijo, gMovil, demo, colocados, q);
 }

@@ -529,10 +529,14 @@ export function crearSesionMalabares(prefsIn, historial = []) {
   const ronda = prefs.minutos <= 5 ? 45 : prefs.minutos <= 10 ? 60 : 90;
   const descanso = 20;
   const add = (ej, series) => prac.items.push({ id: ej.id, modo: 'tiempo', series, descanso, lados: false, seg: ronda, truco: true });
-  if (anterior && prefs.minutos >= 10) add(anterior, 1);
+  // repaso de los trucos anteriores del estilo (1 a 10 min, hasta 3 a 30 min)
+  const nRepaso = prefs.minutos >= 30 ? 3 : prefs.minutos >= 20 ? 2 : prefs.minutos >= 10 ? 1 : 0;
+  for (const ej of base.slice(Math.max(0, idx - nRepaso), idx)) add(ej, 1);
   add(actual, 1);
-  const quiereSiguiente = siguiente && prefs.minutos >= 20 && siguiente.nivel <= prefs.nivel + 1;
-  if (quiereSiguiente) add(siguiente, 1);
+  // un adelanto de lo que viene: 1 truco a 10 min, 2 a 20 min o más
+  const nAdelanto = prefs.minutos >= 20 ? 2 : prefs.minutos >= 10 ? 1 : 0;
+  const despues = lista.slice(lista.indexOf(actual) + 1, lista.indexOf(actual) + 1 + nAdelanto).filter((e) => e.nivel <= prefs.nivel + 1);
+  for (const ej of despues) add(ej, prefs.minutos >= 30 ? 2 : 1);
   const principal = prac.items.find((i) => i.id === actual.id);
   let guard = 0;
   while (duracionSesion(sesion) + ronda + descanso <= T * 1.03 && guard++ < 30) principal.series++;

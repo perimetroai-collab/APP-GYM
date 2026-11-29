@@ -69,9 +69,11 @@ function escenaSiteswap(anim, t) {
     const vuelo = h - D;
     if (u >= vuelo) { objetos.push({ ...manos[a], k: b }); continue; }
     const k = u / vuelo;
-    const x0 = puntoLanz(de);
-    const x1 = h === 1 ? puntoLanz(a) : puntoAtr(a);
-    const H = h === 1 ? 4 : (anim.lento ? 14 : 10) * vuelo * vuelo;
+    // en «tenis» una de cada tres pelotas sale por fuera, por encima de las otras
+    const porFuera = anim.tenis && ((b % 3) + 3) % 3 === 0;
+    const x0 = porFuera ? puntoAtr(de) : puntoLanz(de);
+    const x1 = h === 1 ? puntoLanz(a) : porFuera ? puntoLanz(a) : puntoAtr(a);
+    const H = h === 1 ? 4 : (anim.lento ? 14 : 10) * vuelo * vuelo * (porFuera ? 1.15 : 1);
     objetos.push({ x: x0 + (x1 - x0) * k, y: y0 - 6 - 4 * H * k * (1 - k), k: b, rot: u * 140 });
   }
   return { manos, objetos };
@@ -123,10 +125,28 @@ function escenaPalo(anim, t) {
     const ciclo = t % 4;
     if (ciclo < 2.6) ang = 22 * Math.sin((2 * Math.PI * ciclo) / 1.3);
     else { const k = (ciclo - 2.6) / 1.4; ang = 180 * k; c = { x: CX, y: PECHO - 6 - 40 * Math.sin(Math.PI * k) }; }
+  } else if (anim.palo === 'vuelta' || anim.palo === 'lanzamiento') {
+    const alto = anim.palo === 'lanzamiento';
+    const dur = alto ? 2 : 1.4;
+    const ciclo = t % (2.6 + dur);
+    if (ciclo < 2.6) ang = 22 * Math.sin((2 * Math.PI * ciclo) / 1.3);
+    else { const k = (ciclo - 2.6) / dur; ang = (alto ? 540 : 360) * k; c = { x: CX, y: PECHO - 6 - (alto ? 95 : 55) * Math.sin(Math.PI * k) }; }
+  } else if (anim.palo === 'helicoptero') {
+    // en horizontal sobre el palillo izquierdo: de frente se ve cómo se acorta y alarga al girar
+    const giro = anim.medio ? 80 * Math.sin((2 * Math.PI * t) / 2.4) : (t * 220) % 360;
+    const rad0 = (giro * Math.PI) / 180;
+    c = { x: CX - 6, y: PECHO - 14 };
+    const Lh = 34 * Math.cos(rad0);
+    const prof = Math.sin(rad0);
+    return {
+      manos: [{ x: CX - 10, y: PECHO + 2 }, { x: CX + 28 + 6 * Math.sin((2 * Math.PI * t) / 0.8), y: CINTURA - 8 }],
+      palo: [{ x: c.x - Lh, y: c.y - 3 * prof }, { x: c.x + Lh, y: c.y + 3 * prof }],
+      palillos: true, pivote: { x: c.x, y: c.y + 4 },
+    };
   } else {
     // hélice: el palo gira alrededor de la punta del palillo derecho
     pivote = { x: CX + 6, y: PECHO - 20 };
-    const giro = anim.palo === 'helice' ? (t * 300) % 360 : 90 + 100 * Math.sin((2 * Math.PI * t) / 2.2);
+    const giro = anim.palo === 'helice' ? (anim.inversa ? -1 : 1) * ((t * 300) % 360) : 90 + 100 * Math.sin((2 * Math.PI * t) / 2.2);
     ang = giro;
     const r = 18;
     c = { x: pivote.x + r * Math.sin((giro * Math.PI) / 180), y: pivote.y - r * Math.cos((giro * Math.PI) / 180) };
@@ -136,7 +156,11 @@ function escenaPalo(anim, t) {
   const p1 = { x: c.x - L * Math.sin(rad), y: c.y + L * Math.cos(rad) };
   const p2 = { x: c.x + L * Math.sin(rad), y: c.y - L * Math.cos(rad) };
   // las manos acompañan al palo
-  const lado = anim.palo === 'tictac' || anim.palo === 'flip' ? tic : 0;
+  const lado = ['tictac', 'flip', 'vuelta', 'lanzamiento'].includes(anim.palo) ? tic : 0;
+  if (anim.unaMano) {
+    // un solo palillo golpea por los dos lados; la otra mano descansa
+    return { manos: [{ x: CX - 34, y: CINTURA + 14 }, { x: CX + 24 * Math.sign(lado || 1) * Math.min(1, Math.abs(lado) * 1.6), y: CINTURA - 6 }], palo: [{ x: c.x - 34 * Math.sin((ang * Math.PI) / 180), y: c.y + 34 * Math.cos((ang * Math.PI) / 180) }, { x: c.x + 34 * Math.sin((ang * Math.PI) / 180), y: c.y - 34 * Math.cos((ang * Math.PI) / 180) }], palillos: true, pivote: null, unPalillo: true };
+  }
   const m1 = { x: CX - 30 + Math.max(0, -lado) * 6, y: CINTURA - 4 };
   const m2 = pivote ? { x: CX + 24, y: PECHO + 4 } : { x: CX + 30 - Math.max(0, lado) * 6, y: CINTURA - 4 };
   return { manos: [m1, m2], palo: [p1, p2], palillos: true, pivote };
@@ -155,7 +179,7 @@ export function pintarMalabar(svg, anim, t) {
   if (esc.marca) el('line', { x1: esc.marca.x - 14, y1: esc.marca.y - 14, x2: esc.marca.x - 6, y2: esc.marca.y - 14, stroke: 'var(--suave)', 'stroke-width': 2 }, svg);
   if (esc.palillos) {
     const [a, b] = [q.man1, q.man2];
-    el('line', { x1: a.x, y1: a.y, x2: a.x + 18, y2: a.y - 26, stroke: 'var(--prop)', 'stroke-width': 4, 'stroke-linecap': 'round' }, svg);
+    if (!esc.unPalillo) el('line', { x1: a.x, y1: a.y, x2: a.x + 18, y2: a.y - 26, stroke: 'var(--prop)', 'stroke-width': 4, 'stroke-linecap': 'round' }, svg);
     el('line', { x1: b.x, y1: b.y, x2: esc.pivote ? esc.pivote.x : b.x - 18, y2: esc.pivote ? esc.pivote.y : b.y - 26, stroke: 'var(--prop)', 'stroke-width': 4, 'stroke-linecap': 'round' }, svg);
     const [p1, p2] = esc.palo;
     el('line', { x1: p1.x, y1: p1.y, x2: p2.x, y2: p2.y, stroke: '#e4572e', 'stroke-width': 7, 'stroke-linecap': 'round' }, svg);
