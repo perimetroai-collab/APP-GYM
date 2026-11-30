@@ -1,4 +1,5 @@
 import { TRUCOS } from './malabares.js';
+import { CORE, CORE_EXISTENTES, CORE_APOYO } from './core.js';
 
 // Biblioteca inicial de ejercicios.
 // material: lo que el ejercicio NECESITA ([] = sin accesorios).
@@ -1229,6 +1230,13 @@ export const EJERCICIOS = [
   },
 ];
 
-EJERCICIOS.push(...TRUCOS);
+EJERCICIOS.push(...CORE, ...TRUCOS);
+
+// Ejercicios de otras modalidades que también forman parte de Core.
+for (const e of EJERCICIOS) {
+  const c = CORE_EXISTENTES[e.id];
+  if (c) Object.assign(e, c);
+  if ((c || CORE_APOYO.includes(e.id)) && !e.mods.includes('core')) e.mods.push('core');
+}
 
 export const POR_ID = Object.fromEntries(EJERCICIOS.map((e) => [e.id, e]));

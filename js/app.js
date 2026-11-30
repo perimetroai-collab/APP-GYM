@@ -10,6 +10,7 @@ import { crearEntrenador } from './entrenador.js';
 import { montarDemo } from './reproductor.js';
 import { CREDITO_ANIMACION, VIDEOS } from './demos.js';
 import { OBJETOS } from './malabares.js';
+import { ZONAS_CORE } from './core.js';
 import { PROGRAMAS, PROGRAMA_POR_ID, diaActual, prefsDelDia, entrenadoHoy } from './programas.js';
 import { fotos, comprimir, tocaFotoSemanal } from './fotos.js';
 
@@ -132,6 +133,7 @@ function htmlFicha(ej, it) {
   const vid = VIDEOS[ej.id];
   const cred = vid?.verificadoMovil ? vid : CREDITO_ANIMACION;
   return `<div class="ficha">
+    ${ej.trabaja ? `<section class="trabaja"><h3>Dónde trabaja</h3><p>${ej.zona ? `<span class="etiqueta">${esc(ZONAS_CORE[ej.zona])}</span> ` : ''}${esc(ej.trabaja)}</p></section>` : ''}
     <section><h3>Cómo colocarte</h3><p>${esc(ej.coloca)}</p></section>
     <section><h3>Cómo moverte</h3><p>${esc(ej.mueve)}</p></section>
     <section><h3>Cómo respirar</h3><p>${esc(ej.respira)}</p></section>

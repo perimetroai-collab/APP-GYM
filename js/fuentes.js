@@ -21,6 +21,10 @@ export const FUENTES = {
     nombre: 'Mayo Clinic – Stretching: Focus on flexibility',
     url: 'https://www.mayoclinic.org/healthy-lifestyle/fitness/in-depth/stretching/art-20047931',
   },
+  'mayo-core': {
+    nombre: 'Mayo Clinic – Core exercises: Why you should strengthen your core muscles',
+    url: 'https://www.mayoclinic.org/healthy-lifestyle/fitness/in-depth/core-exercises/art-20044751',
+  },
   malabares: {
     nombre: 'Juggling Information Service (técnica básica de malabares)',
     url: 'https://www.juggling.org/',
