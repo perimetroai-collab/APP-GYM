@@ -11,6 +11,7 @@ import { montarDemo } from './reproductor.js';
 import { CREDITO_ANIMACION, VIDEOS } from './demos.js';
 import { OBJETOS } from './malabares.js';
 import { ZONAS_CORE } from './core.js';
+import { aireCorto } from './respiracion.js';
 import { PROGRAMAS, PROGRAMA_POR_ID, diaActual, prefsDelDia, entrenadoHoy } from './programas.js';
 import { fotos, comprimir, tocaFotoSemanal } from './fotos.js';
 
@@ -136,7 +137,9 @@ function htmlFicha(ej, it) {
     ${ej.trabaja ? `<section class="trabaja"><h3>Dónde trabaja</h3><p>${ej.zona ? `<span class="etiqueta">${esc(ZONAS_CORE[ej.zona])}</span> ` : ''}${esc(ej.trabaja)}</p></section>` : ''}
     <section><h3>Cómo colocarte</h3><p>${esc(ej.coloca)}</p></section>
     <section><h3>Cómo moverte</h3><p>${esc(ej.mueve)}</p></section>
-    <section><h3>Cómo respirar</h3><p>${esc(ej.respira)}</p></section>
+    <section class="respirar"><h3>Cómo respirar</h3>${ej.aire ? `<ul class="aire">
+      <li><b>Toma aire</b> ${esc(ej.aire.toma)}.</li>
+      <li><b>Suelta el aire</b> ${esc(ej.aire.suelta)}.</li></ul>${ej.aire.nota ? `<p>${esc(ej.aire.nota)}</p>` : ''}` : `<p>${esc(ej.respira)}</p>`}</section>
     <section class="fijate"><h3>Fíjate en esto</h3><ul>${ej.fijate.slice(0, 3).map((f) => `<li>${esc(f)}</li>`).join('')}</ul></section>
     <section class="error-frec"><h3>Error frecuente</h3>
       <p><b>Qué se ve:</b> ${esc(ej.error.fallo)}</p>
@@ -618,6 +621,7 @@ function renderSesion() {
     <div class="barra-prog"><i style="width:${progreso}%"></i></div>
     <div id="demo-sesion"></div>
     <div class="postura-clave"><span aria-hidden="true">👁</span><span>${esc(ej.fijate[0])}</span></div>
+    <div class="aire-clave"><span aria-hidden="true">🌬</span><span>${esc(aireCorto(ej))}</span></div>
     <div id="dinamica"></div>
     <details class="instr" ${r.fase === 'mirar' ? 'open' : ''}><summary>Cómo hacerlo bien</summary>${htmlFicha(ej, it)}</details>
     <button class="boton peq" id="terminar" style="margin-top:6px">Terminar sesión</button>
