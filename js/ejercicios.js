@@ -1,5 +1,6 @@
 import { TRUCOS } from './malabares.js';
 import { CORE, CORE_EXISTENTES, CORE_APOYO } from './core.js';
+import { aplicarAire } from './respiracion.js';
 
 // Biblioteca inicial de ejercicios.
 // material: lo que el ejercicio NECESITA ([] = sin accesorios).
@@ -1238,5 +1239,8 @@ for (const e of EJERCICIOS) {
   if (c) Object.assign(e, c);
   if ((c || CORE_APOYO.includes(e.id)) && !e.mods.includes('core')) e.mods.push('core');
 }
+
+// Cuándo tomar y soltar el aire en cada ejercicio.
+aplicarAire(EJERCICIOS);
 
 export const POR_ID = Object.fromEntries(EJERCICIOS.map((e) => [e.id, e]));

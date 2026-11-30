@@ -9,6 +9,7 @@ App web gratuita en español para entrenar en casa. Funciona en el navegador del
 - Objetivo, nivel, tiempo (5, 10, 20 o 30 min), material (sin accesorios, pared, silla firme sin ruedas, toalla, botellas de agua) y opción sin saltos.
 - Sesiones que respetan el tiempo elegido, descansos incluidos, con calentamiento y vuelta a la calma.
 - Cada ejercicio: demostración animada en bucle (sin sonido), cómo colocarte, moverte y respirar, «Fíjate en esto», «Error frecuente», cuánto hacer, variante fácil, esfuerzo esperado y señales para parar.
+- Respiración paso a paso: cada ejercicio dice cuándo tomar aire y cuándo soltarlo según la fase del movimiento (suelta el aire en el esfuerzo, tómalo al volver; en posturas y estiramientos, toma aire para crecer y suéltalo para relajar). La indicación queda a la vista junto al cronómetro. Datos en `js/respiracion.js`.
 - Cronómetro por tiempo (preparación, trabajo, descanso, qué viene después) y por repeticiones («Terminé la serie», registro de repeticiones y sensación).
 - Progresión: usa lo que hiciste para sugerir el siguiente paso.
 - Entrenador opcional con voz del dispositivo: «Con energía», «Tranquilo» o «En silencio».

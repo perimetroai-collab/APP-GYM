@@ -1,9 +1,9 @@
 // Service worker: guarda la app para usarla sin conexión.
-const VERSION = 'entrena-v7';
+const VERSION = 'entrena-v8';
 const ARCHIVOS = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css',
   'js/app.js', 'js/motor.js', 'js/ejercicios.js', 'js/fuentes.js', 'js/almacen.js', 'js/entrenador.js',
-  'js/figura.js', 'js/demos.js', 'js/reproductor.js', 'js/malabares.js', 'js/malabares-anim.js', 'js/programas.js', 'js/fotos.js', 'js/core.js',
+  'js/figura.js', 'js/demos.js', 'js/reproductor.js', 'js/malabares.js', 'js/malabares-anim.js', 'js/programas.js', 'js/fotos.js', 'js/core.js', 'js/respiracion.js',
   'icons/icono.svg', 'icons/icono-192.png', 'icons/icono-512.png', 'icons/icono-180.png',
 ];
 self.addEventListener('install', (e) => {
