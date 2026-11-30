@@ -12,6 +12,7 @@ export const MODALIDADES = {
   gimnasia: { nombre: 'Gimnasia general', sereno: false },
   stretching: { nombre: 'Stretching', sereno: true },
   acrobacia: { nombre: 'Gimnasia deportiva', sereno: false },
+  core: { nombre: 'Core (abdominales)', sereno: false },
   malabares: { nombre: 'Malabares', sereno: false, habilidad: true },
 };
 
@@ -44,6 +45,7 @@ const ESTRUCTURA = {
   gimnasia: ['piernas', 'cardio', 'empuje', 'tiron', 'core', 'gluteo', 'equilibrio', 'cardio', 'gemelos', 'espalda'],
   yoga: ['yoga-de-pie', 'yoga-de-pie', 'equilibrio', 'yoga-suelo', 'yoga-de-pie', 'yoga-suelo', 'estira-pierna-delante', 'estira-gluteo', 'columna', 'estira-ingle'],
   acrobacia: ['core', 'invertida', 'rodar', 'equilibrio', 'espalda', 'flex', 'impulso', 'empuje', 'estira-pierna-delante', 'invertida', 'estira-pierna-atras', 'core'],
+  core: ['core-estable', 'core-frontal', 'core-oblicuos', 'core-inferior', 'core-lumbar', 'core-estable', 'core-oblicuos', 'core-frontal', 'core-inferior', 'core-lumbar'],
   stretching: ['estira-pierna-atras', 'estira-pierna-delante', 'estira-gluteo', 'estira-pecho', 'estira-gemelo', 'columna', 'estira-ingle', 'estira-cuello', 'yoga-suelo'],
 };
 
@@ -81,7 +83,7 @@ export function compatible(ej, prefs) {
 
 function candidatos(patron, prefs, modalidad, usados) {
   return EJERCICIOS.filter(
-    (e) => e.patron === patron && (!modalidad || e.mods.includes(modalidad)) && compatible(e, prefs) && !usados.has(e.id),
+    (e) => (e.patron === patron || e.zona === patron) && (!modalidad || e.mods.includes(modalidad)) && compatible(e, prefs) && !usados.has(e.id),
   );
 }
 
@@ -174,6 +176,10 @@ export function avisos(prefs) {
     a.push({ texto: 'El pilates fortalece, pero para ganar masa muscular conviene sumar un bloque de fuerza con más carga.', ofrece: 'fuerza' });
   if (m === 'stretching' && prefs.objetivo === 'resistencia')
     a.push({ texto: 'El stretching no mejora la resistencia cardiovascular; puedes añadir un bloque de cardio suave.', ofrece: 'cardio' });
+  if (m === 'core')
+    a.push({ texto: 'Los abdominales fortalecen el tronco y protegen la espalda, pero no queman la grasa de la tripa por sí solos: eso depende de la alimentación y la actividad general.' });
+  if (m === 'core' && prefs.objetivo === 'movilidad')
+    a.push({ texto: 'Core se centra en fuerza y control del tronco; para ganar movilidad funcionan mejor yoga o stretching.' });
   if (m === 'acrobacia')
     a.push({ texto: 'Las volteretas, la rueda lateral y los mortales necesitan colchoneta y alguien que te ayude al principio; aquí trabajamos las bases seguras para llegar a ellos.' });
   if (m === 'acrobacia' && !prefs.material.includes('pared'))
@@ -313,7 +319,7 @@ export function crearSesion(prefsIn, historial = [], semilla = Date.now()) {
 
   const calPatrones = sereno ? (m === 'yoga' ? ['yoga-de-pie', 'columna'] : ['columna', 'estira-cuello'])
     : m === 'pilates' ? ['columna', 'columna'] : ['calentar', 'calentar', 'columna'];
-  const calmaPatrones = sereno || m === 'pilates' ? ['relajar'] : ['estira-pierna-atras', 'estira-pecho', 'estira-pierna-delante', 'relajar'];
+  const calmaPatrones = m === 'core' ? ['yoga-suelo', 'relajar'] : sereno || m === 'pilates' ? ['relajar'] : ['estira-pierna-atras', 'estira-pecho', 'estira-pierna-delante', 'relajar'];
 
   const bloques = [];
   bloques.push(bloque('Calentamiento', 'calentamiento', calPatrones, tCal));
@@ -334,7 +340,7 @@ export function crearSesion(prefsIn, historial = [], semilla = Date.now()) {
     void p2;
   }
 
-  const principal = bloque(sereno ? 'Secuencia' : m === 'funcional' && OBJ[prefs.objetivo].formato === 'circuito' ? 'Circuito' : 'Bloque principal', 'principal', prefs.objetivo === 'movilidad' && !sereno && !['pilates', 'acrobacia'].includes(m) ? ESTRUCTURA_MOVILIDAD : ESTRUCTURA[m], tPrincipal);
+  const principal = bloque(sereno ? 'Secuencia' : m === 'funcional' && OBJ[prefs.objetivo].formato === 'circuito' ? 'Circuito' : 'Bloque principal', 'principal', prefs.objetivo === 'movilidad' && !sereno && !['pilates', 'acrobacia', 'core'].includes(m) ? ESTRUCTURA_MOVILIDAD : ESTRUCTURA[m], tPrincipal);
   bloques.push(principal);
   if (bloqueExtra) bloques.push(bloqueExtra);
   bloques.push(calma);
@@ -438,8 +444,10 @@ export function alternativas(item, prefs, sesion) {
   }
   const base = EJERCICIOS.filter((e) => e.id !== ej.id && compatible(e, prefs) && !enSesion.has(e.id) && deLaModalidad(e) && e.nivel <= prefs.nivel + 1);
   const ordenar = (l) => l.sort((a, b) => Math.abs(a.nivel - prefs.nivel) - Math.abs(b.nivel - prefs.nivel));
-  let lista = ordenar(base.filter((e) => e.patron === ej.patron));
-  if (lista.length < 3) lista = [...lista, ...ordenar(base.filter((e) => e.patron !== ej.patron && e.tipo === ej.tipo && e.patron !== 'relajar'))];
+  // En Core se cambia por otro ejercicio de la misma zona del abdomen; si hay pocos, por otro de core.
+  const grupo = (e) => (prefs.modalidad === 'core' && !item.extra && e.zona ? e.zona : e.patron);
+  let lista = ordenar(base.filter((e) => grupo(e) === grupo(ej)));
+  if (lista.length < 3) lista = [...lista, ...ordenar(base.filter((e) => grupo(e) !== grupo(ej) && (prefs.modalidad === 'core' && !item.extra && ej.zona ? !!e.zona : e.tipo === ej.tipo) && e.patron !== 'relajar'))];
   return lista.slice(0, 6);
 }
 

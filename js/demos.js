@@ -463,6 +463,148 @@ export const DEMOS = {
     k(P({ ancla: 'cadera', t: -86, l1t: 0, l1s: 0, l2t: 0, l2s: 0, p1: -90, p2: -90, mano1: [20, 54], mano2: [20, 54] }), 1, 0.3, 'Baja despacio'),
   ] },
 };
+// ── Core (abdominales) ──
+const RODILLAS = { pierna1: [40, 0], pierna2: [40, 0], p1: -60, p2: -60 };
+const MESA = { l1t: -90, l1s: 0, l2t: -88, l2s: 2 };
+const SENTADO = { ancla: 'cadera', t: -110, pierna1: [48, 6], pierna2: [48, 6], p1: -60, p2: -60 };
+Object.assign(DEMOS, {
+  'activacion-transverso': { props: ['esterilla'], destaca: ['tronco'], frames: [
+    k(P(BOCA_ARRIBA, RODILLAS, { mano1: [44, -10, -1], mano2: [44, -10, -1] }), 0.5, 0.8, 'Manos en la tripa baja'),
+    k(P(BOCA_ARRIBA, RODILLAS, { c: 5, mano1: [44, -7, -1], mano2: [44, -7, -1] }), 1.4, 2.2, 'Ombligo hacia la columna'),
+    k(P(BOCA_ARRIBA, RODILLAS, { mano1: [44, -10, -1], mano2: [44, -10, -1] }), 1, 0.6, 'Suelta y respira'),
+  ] },
+  'plancha-pared': { destaca: ['tronco'], props: [{ tipo: 'pared', en: 'man1', dx: 3, frame: 1 }], frames: [
+    k(P(PIE, { t: -88, a1u: 20, a1f: -80, a2u: 20, a2f: -80 }), 0.5, 0.6, 'Frente a la pared'),
+    k(P(PIE, { t: -62, l1t: 118, l1s: 118, l2t: 118, l2s: 118, p1: -118, p2: -118, a1u: 28, a1f: -90, a2u: 28, a2f: -90 }), 1.2, 3, 'Antebrazos en la pared: cuerpo recto'),
+  ] },
+  'plancha-alta': { destaca: ['tronco'], props: ['esterilla'], frames: [
+    k({ ...P(CUATRO), ancla: 'mano1' }, 0.5, 0.6, 'Manos bajo los hombros'),
+    k({ ...PLANCHA_ALTA, ancla: 'mano1' }, 1, 3, 'Estira las piernas y aguanta'),
+  ] },
+  'plancha-toques-hombro': { destaca: ['tronco', 'brazo2'], props: ['esterilla'], frames: [
+    k({ ...PLANCHA_ALTA, ancla: 'mano1' }, 0.5, 0.5, 'Plancha alta'),
+    k({ ...plancha(24, { mano1: [0, 57.9], mano2: [14, 30, -1] }), ancla: 'mano1' }, 0.7, 0.4, 'Mano al hombro contrario'),
+    k({ ...PLANCHA_ALTA, ancla: 'mano1' }, 0.6, 0.3, 'Apoya; la cadera no se mueve'),
+  ] },
+  'pajaro-perro': { props: ['esterilla'], frames: [
+    k({ ...P(CUATRO), ancla: 'rodilla1' }, 0.5, 0.6, 'A cuatro patas, espalda plana'),
+    k({ ...P(CUATRO, { a1u: -10, a1f: -10, l2t: 186, l2s: 186, p2: 96 }), ancla: 'rodilla1' }, 1.3, 1.2, 'Brazo delante y pierna contraria atrás'),
+    k({ ...P(CUATRO), ancla: 'rodilla1' }, 1, 0.3, 'Vuelve despacio'),
+  ] },
+  crunch: { props: ['esterilla'], destaca: ['tronco'], frames: [
+    k(P(BOCA_ARRIBA, RODILLAS, { a1u: -16, a1f: -16, a2u: -14, a2f: -14 }), 0.5, 0.6, 'Brazos hacia las rodillas'),
+    k(P(BOCA_ARRIBA, RODILLAS, { t: 197, n: 22, c: 3, a1u: 2, a1f: 2, a2u: 4, a2f: 4 }), 1, 0.5, 'Despega los omóplatos'),
+    k(P(BOCA_ARRIBA, RODILLAS, { a1u: -16, a1f: -16, a2u: -14, a2f: -14 }), 1.2, 0.2, 'Baja despacio'),
+  ] },
+  'crunch-silla': { destaca: ['tronco'], props: [{ tipo: 'silla', en: 'tob1', lado: 'delante', dx: 10 }], frames: [
+    k(P(BOCA_ARRIBA, MESA, { mano1: [18, -6, -1], mano2: [18, -6, -1] }), 0.5, 0.6, 'Piernas sobre la silla'),
+    k(P(BOCA_ARRIBA, MESA, { t: 197, n: 22, c: 3, mano1: [18, -2, -1], mano2: [18, -2, -1] }), 1, 0.5, 'Costillas hacia las rodillas'),
+    k(P(BOCA_ARRIBA, MESA, { mano1: [18, -6, -1], mano2: [18, -6, -1] }), 1.2, 0.2, 'Baja despacio'),
+  ] },
+  'crunch-botella': { destaca: ['tronco'], props: ['esterilla', 'botellas'], frames: [
+    k(P(BOCA_ARRIBA, RODILLAS, { mano1: [16, -8, -1], mano2: [16, -8, -1] }), 0.5, 0.6, 'Botella contra el pecho'),
+    k(P(BOCA_ARRIBA, RODILLAS, { t: 197, n: 22, c: 3, mano1: [16, -4, -1], mano2: [16, -4, -1] }), 1.1, 0.5, 'Sube sin soltarla del pecho'),
+    k(P(BOCA_ARRIBA, RODILLAS, { mano1: [16, -8, -1], mano2: [16, -8, -1] }), 1.3, 0.2, 'Baja despacio'),
+  ] },
+  'abdominal-completo': { destaca: ['tronco'], props: ['esterilla'], frames: [
+    k(P(BOCA_ARRIBA, RODILLAS, { a1u: -20, a1f: -20, a2u: -20, a2f: -20 }), 0.5, 0.6, 'Brazos hacia las rodillas'),
+    k(P(BOCA_ARRIBA, RODILLAS, { t: 222, n: 20, c: 12, a1u: -2, a1f: -2, a2u: -2, a2f: -2 }), 0.9, 0, 'Enrolla: cabeza, hombros…'),
+    k(P(BOCA_ARRIBA, RODILLAS, { t: 290, n: 10, c: 10, a1u: 10, a1f: 10, a2u: 10, a2f: 10 }), 0.9, 0.4, '…hasta sentarte'),
+    k(P(BOCA_ARRIBA, RODILLAS, { t: 222, n: 20, c: 12, a1u: -2, a1f: -2, a2u: -2, a2f: -2 }), 1.2, 0, 'Baja desenrollando'),
+    k(P(BOCA_ARRIBA, RODILLAS, { a1u: -20, a1f: -20, a2u: -20, a2f: -20 }), 0.9, 0.2, ''),
+  ] },
+  'roll-up': { destaca: ['tronco', 'brazo1', 'brazo2'], props: ['esterilla'], frames: [
+    k(P(BOCA_ARRIBA, { a1u: 180, a1f: 180, a2u: 182, a2f: 182, p1: -100, p2: -100 }), 0.5, 0.6, 'Brazos atrás, piernas estiradas'),
+    k(P(BOCA_ARRIBA, { a1u: -90, a1f: -90, a2u: -88, a2f: -88, p1: -100, p2: -100 }), 0.9, 0, 'Brazos al techo'),
+    k(P(BOCA_ARRIBA, { t: 230, n: 22, c: 14, a1u: -30, a1f: -30, a2u: -28, a2f: -28, p1: -100, p2: -100 }), 1.4, 0, 'Enrolla despacio'),
+    k(P(BOCA_ARRIBA, { t: 318, n: 18, c: 14, a1u: 8, a1f: 8, a2u: 10, a2f: 10, p1: -100, p2: -100 }), 1.4, 0.5, 'Hacia los pies'),
+    k(P(BOCA_ARRIBA, { t: 230, n: 22, c: 14, a1u: -30, a1f: -30, a2u: -28, a2f: -28, p1: -100, p2: -100 }), 1.6, 0, 'Desenrolla vértebra a vértebra'),
+    k(P(BOCA_ARRIBA, { a1u: 180, a1f: 180, a2u: 182, a2f: 182, p1: -100, p2: -100 }), 1.2, 0.2, ''),
+  ] },
+  barca: { props: ['esterilla'], destaca: ['tronco', 'pierna1', 'pierna2'], frames: [
+    k(P(SENTADO, { a1u: -10, a1f: -10, a2u: -8, a2f: -8 }), 0.5, 0.6, 'Sentado, espalda recta'),
+    k(P({ ancla: 'cadera', t: -118, l1t: -42, l1s: 4, l2t: -40, l2s: 6, p1: -80, p2: -80, a1u: -8, a1f: -8, a2u: -6, a2f: -6 }), 1.1, 2.6, 'Despega los pies y aguanta'),
+    k(P(SENTADO, { a1u: -10, a1f: -10, a2u: -8, a2f: -8 }), 1, 0.3, 'Apoya'),
+  ] },
+  navaja: { destaca: ['tronco', 'pierna1', 'pierna2'], props: ['esterilla'], frames: [
+    k(P(BOCA_ARRIBA, { a1u: 180, a1f: 180, a2u: 182, a2f: 182 }), 0.5, 0.6, 'Tumbado y estirado'),
+    k(P(BOCA_ARRIBA, { t: 232, n: 10, c: 6, a1u: -40, a1f: -40, a2u: -38, a2f: -38, l1t: -52, l1s: -52, l2t: -50, l2s: -50 }), 0.9, 0.3, 'Sube tronco y piernas a la vez'),
+    k(P(BOCA_ARRIBA, { a1u: 180, a1f: 180, a2u: 182, a2f: 182 }), 1.4, 0.2, 'Baja despacio'),
+  ] },
+  'toques-pies': { props: ['esterilla'], frames: [
+    k(P(BOCA_ARRIBA, MESA), 0.5, 0.6, 'Piernas en mesa'),
+    k(P(BOCA_ARRIBA, MESA, { l1t: -42, l1s: 48 }), 1, 0.2, 'Baja un talón al suelo'),
+    k(P(BOCA_ARRIBA, MESA), 0.9, 0.1, 'Vuelve'),
+    k(P(BOCA_ARRIBA, MESA, { l2t: -40, l2s: 50 }), 1, 0.2, 'Ahora la otra'),
+    k(P(BOCA_ARRIBA, MESA), 0.9, 0.1, ''),
+  ] },
+  'crunch-inverso': { destaca: ['tronco', 'pierna1', 'pierna2'], props: ['esterilla'], frames: [
+    k(P(BOCA_ARRIBA, MESA), 0.5, 0.6, 'Piernas en mesa'),
+    k(P(BOCA_ARRIBA, { t: 166, l1t: -128, l1s: -38, l2t: -126, l2s: -36 }), 0.9, 0.3, 'Rodillas al pecho, enrolla la pelvis'),
+    k(P(BOCA_ARRIBA, MESA), 1.3, 0.3, 'Baja despacio'),
+  ] },
+  'elevacion-piernas': { props: ['esterilla'], frames: [
+    k(P(BOCA_ARRIBA, { l1t: -6, l1s: -6, l2t: -5, l2s: -5 }), 0.5, 0.5, 'Piernas estiradas'),
+    k(P(BOCA_ARRIBA, { l1t: -88, l1s: -88, l2t: -86, l2s: -86 }), 1, 0.3, 'Súbelas hacia el techo'),
+    k(P(BOCA_ARRIBA, { l1t: -6, l1s: -6, l2t: -5, l2s: -5 }), 1.8, 0.3, 'Baja en 3 segundos'),
+  ] },
+  tijeras: { props: ['esterilla'], frames: [
+    k(P(BOCA_ARRIBA, { l1t: -20, l1s: -20, l2t: -20, l2s: -20 }), 0.5, 0.5, 'Pies despegados'),
+    k(P(BOCA_ARRIBA, { l1t: -30, l1s: -30, l2t: -12, l2s: -12 }), 0.35, 0, 'Arriba y abajo alternando'),
+    k(P(BOCA_ARRIBA, { l1t: -12, l1s: -12, l2t: -30, l2s: -30 }), 0.35, 0, ''),
+    k(P(BOCA_ARRIBA, { l1t: -30, l1s: -30, l2t: -12, l2s: -12 }), 0.35, 0, ''),
+    k(P(BOCA_ARRIBA, { l1t: -12, l1s: -12, l2t: -30, l2s: -30 }), 0.35, 0, ''),
+  ] },
+  'toques-talon': { cenital: true, destaca: ['tronco', 'brazo1', 'brazo2'], frames: [
+    k(P({ vista: 'cenital', t: 180, l1t: 8, l1s: 8, l2t: -8, l2s: -8, a1u: 8, a1f: 8, a2u: -8, a2f: -8, ancla: 'cadera' }), 0.5, 0.6, 'Visto desde arriba: hombros despegados'),
+    k(P({ vista: 'cenital', t: 196, l1t: 8, l1s: 8, l2t: -8, l2s: -8, a1u: 24, a1f: 30, a2u: -2, a2f: 4, ancla: 'cadera' }), 0.6, 0.2, 'Mano al talón de un lado'),
+    k(P({ vista: 'cenital', t: 164, l1t: 8, l1s: 8, l2t: -8, l2s: -8, a1u: 2, a1f: -4, a2u: -24, a2f: -30, ancla: 'cadera' }), 0.9, 0.2, 'Y al otro'),
+    k(P({ vista: 'cenital', t: 180, l1t: 8, l1s: 8, l2t: -8, l2s: -8, a1u: 8, a1f: 8, a2u: -8, a2f: -8, ancla: 'cadera' }), 0.6, 0.1, ''),
+  ] },
+  'crunch-cruzado': { props: ['esterilla'], destaca: ['tronco'], frames: [
+    k(P(BOCA_ARRIBA, RODILLAS, { pierna2: [40, 0], pierna1: [30, -30], p1: -10, a1u: -150, a1f: 20, a2u: 10, a2f: 10 }), 0.5, 0.6, 'Tobillo sobre la rodilla'),
+    k(P(BOCA_ARRIBA, RODILLAS, { t: 212, n: 16, c: 8, pierna2: [40, 0], pierna1: [30, -30], p1: -10, a1u: -150, a1f: 20, a2u: 10, a2f: 10 }), 1, 0.5, 'Hombro hacia la rodilla contraria'),
+    k(P(BOCA_ARRIBA, RODILLAS, { pierna2: [40, 0], pierna1: [30, -30], p1: -10, a1u: -150, a1f: 20, a2u: 10, a2f: 10 }), 1.2, 0.2, 'Baja despacio'),
+  ] },
+  bicicleta: { destaca: ['tronco', 'pierna1', 'pierna2'], props: ['esterilla'], frames: [
+    k(P(BOCA_ARRIBA, MESA, { t: 200, n: 12, a1u: -150, a1f: 20, a2u: -150, a2f: 20 }), 0.5, 0.5, 'Hombros despegados, piernas en mesa'),
+    k(P(BOCA_ARRIBA, { t: 206, n: 14, c: 6, a1u: -150, a1f: 20, a2u: -150, a2f: 20, l1t: -110, l1s: -10, l2t: -14, l2s: -14 }), 0.9, 0.3, 'Rodilla al hombro contrario, la otra estirada'),
+    k(P(BOCA_ARRIBA, { t: 206, n: 14, c: 6, a1u: -150, a1f: 20, a2u: -150, a2f: 20, l2t: -110, l2s: -10, l1t: -14, l1s: -14 }), 1.1, 0.3, 'Cambia de lado, despacio'),
+  ] },
+  'giro-ruso': { props: ['esterilla'], destaca: ['tronco', 'brazo1', 'brazo2'], frames: [
+    k(P(SENTADO, { mano1: [26, 12, 1], mano2: [26, 12, 1] }), 0.5, 0.6, 'Inclinado atrás, espalda recta'),
+    k(P(SENTADO, { giro: 60, mano1: [8, 42, 1], mano2: [14, 40, 1] }), 0.8, 0.2, 'Gira el pecho: manos junto a la cadera'),
+    k(P(SENTADO, { mano1: [26, 12, 1], mano2: [26, 12, 1] }), 0.7, 0, ''),
+    k(P(SENTADO, { giro: -60, mano1: [14, 40, 1], mano2: [8, 42, 1] }), 0.8, 0.2, 'Y al otro lado; las rodillas no se mueven'),
+    k(P(SENTADO, { mano1: [26, 12, 1], mano2: [26, 12, 1] }), 0.7, 0, ''),
+  ] },
+  'crunch-de-pie': { frames: [
+    k(P(PIE, { ancla: 'cadera', a1u: -120, a1f: 60, a2u: -120, a2f: 60 }), 0.5, 0.5, 'Manos tras las orejas'),
+    k(P(PIE, { ancla: 'cadera', t: -66, c: 8, a1u: 50, a1f: -130, a2u: -100, a2f: 60, l1t: -4, l1s: 86 }), 0.7, 0.3, 'Rodilla arriba, codo hacia ella'),
+    k(P(PIE, { ancla: 'cadera', a1u: -120, a1f: 60, a2u: -120, a2f: 60 }), 0.6, 0.1, 'Vuelve'),
+    k(P(PIE, { ancla: 'cadera', t: -66, c: 8, a2u: 50, a2f: -130, a1u: -100, a1f: 60, l2t: -4, l2s: 86 }), 0.7, 0.3, 'Al otro lado'),
+    k(P(PIE, { ancla: 'cadera', a1u: -120, a1f: 60, a2u: -120, a2f: 60 }), 0.6, 0.1, ''),
+  ] },
+  'lenador-botella': { props: ['botellas'], destaca: ['tronco', 'brazo1', 'brazo2'], frames: [
+    k(P(FRENTE, { l1t: 100, l2t: 80, giro: 40, t: -86, mano1: [44, 44, 1], mano2: [18, 46, -1] }), 0.5, 0.6, 'Botella junto a la cadera'),
+    k(P(FRENTE, { l1t: 100, l2t: 80, giro: -40, t: -94, mano1: [-14, -50, 1], mano2: [-40, -44, 1] }), 1.1, 0.3, 'Súbela en diagonal girando el pecho'),
+    k(P(FRENTE, { l1t: 100, l2t: 80, giro: 40, t: -86, mano1: [44, 44, 1], mano2: [18, 46, -1] }), 1.3, 0.3, 'Baja despacio'),
+  ] },
+  'inclinacion-lateral': { props: ['botellas'], destaca: ['tronco'], frames: [
+    k(P(FRENTE, { mano1: [6, 20, -1], a2u: 86, a2f: 88 }), 0.5, 0.6, 'Botella a un lado, mano en la cintura'),
+    k(P(FRENTE, { t: -70, mano1: [6, 20, -1], a2u: 92, a2f: 92 }), 1.2, 0.3, 'Inclínate de lado'),
+    k(P(FRENTE, { mano1: [6, 20, -1], a2u: 86, a2f: 88 }), 1.2, 0.3, 'Endereza con el otro costado'),
+  ] },
+  'plancha-lateral-rodillas': { props: ['esterilla'], destaca: ['tronco'], frames: [
+    k(P({ ancla: 'rodilla1', t: -4, l1t: 178, l1s: 26, l2t: 176, l2s: 24, p1: -60, p2: -60, a1u: 90, a1f: 20, a2u: 150, a2f: 40 }), 0.5, 0.6, 'De lado, rodillas dobladas'),
+    k(P({ ancla: 'rodilla1', t: -22, l1t: 158, l1s: 6, l2t: 156, l2s: 4, p1: -80, p2: -80, a1u: 90, a1f: 20, a2u: 150, a2f: 40 }), 1, 3, 'Sube la cadera y aguanta'),
+  ] },
+  'puente-marcha': { destaca: ['tronco', 'pierna1'], props: ['esterilla'], frames: [
+    k(P(BOCA_ARRIBA, { ancla: 'pie2', t: 155, a1u: 25, a1f: 0, a2u: 25, a2f: 0, pierna1: [40, 23.5], pierna2: [40, 23.5], p1: -90, p2: -90 }), 0.5, 0.6, 'Cadera arriba'),
+    k(P(BOCA_ARRIBA, { ancla: 'pie2', t: 155, a1u: 25, a1f: 0, a2u: 25, a2f: 0, pierna1: [34, 6], pierna2: [40, 23.5], p1: -80, p2: -90 }), 0.8, 0.3, 'Levanta un pie; la cadera no cae'),
+    k(P(BOCA_ARRIBA, { ancla: 'pie2', t: 155, a1u: 25, a1f: 0, a2u: 25, a2f: 0, pierna1: [40, 23.5], pierna2: [40, 23.5], p1: -90, p2: -90 }), 0.7, 0.2, 'Apoya'),
+  ] },
+});
 for (const [id, anim] of Object.entries(ANIM_MALABARES)) DEMOS[id] = { malabar: anim };
 
 // Vídeos reales con licencia (opcionales). Cuando se añada uno, sustituye a la animación.
